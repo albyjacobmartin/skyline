@@ -4,13 +4,19 @@ import "@fontsource/instrument-sans/400.css"
 import "@fontsource/instrument-sans/500.css"
 import "./style.css"
 
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
 import { faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
+
+// ?grid=1 alignment overlay. The NODE_ENV check is replaced at build time, so production bundles drop it entirely.
+const GridOverlay =
+  process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("grid")
+    ? lazy(() => import("~components/GridOverlay"))
+    : null
 
 export default function NewTab() {
   const [settings, setSettings, { isLoading: settingsLoading }] = useSettings()
@@ -80,6 +86,11 @@ export default function NewTab() {
           }
           onClose={() => setEditing(null)}
         />
+      )}
+      {GridOverlay && (
+        <Suspense fallback={null}>
+          <GridOverlay />
+        </Suspense>
       )}
     </div>
   )
