@@ -150,6 +150,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 }
 
 .tile {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--tile);
@@ -162,6 +163,16 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 }
 .shortcuts[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
 .tile img { display: block; }
+/* The balanced logo PNG covers the whole tile (border box), so it is drawn already centred. */
+.tile .logo { position: absolute; inset: -1px; width: var(--tile); height: var(--tile); }
+/* Light plate for dark, colourful logos; concentric with the tile corner for either shape. */
+.plate {
+  --plate-inset: calc((var(--tile) - 38px) / 2);
+  position: absolute;
+  inset: calc(var(--plate-inset) - 1px);
+  border-radius: calc(var(--r-tile) - var(--plate-inset));
+  background: rgba(255, 255, 255, 0.92);
+}
 .letter { font-family: var(--serif); font-weight: 500; font-size: 28px; line-height: 1; }
 
 .label {

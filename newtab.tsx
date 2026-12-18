@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
+import { faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
 
@@ -135,9 +136,6 @@ function Clock({ settings }: { settings: Settings }) {
   )
 }
 
-const faviconUrl = (url: string) =>
-  `${chrome.runtime.getURL("/_favicon/")}?pageUrl=${encodeURIComponent(url)}&size=64`
-
 function Shortcuts(props: {
   shortcuts: Shortcut[]
   settings: Settings
@@ -164,7 +162,7 @@ function Shortcuts(props: {
 }
 
 function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEdit: () => void; onRemove: () => void }) {
-  const [iconFailed, setIconFailed] = useState(false)
+  const logo = useLogo(shortcut.url)
   const [menuOpen, setMenuOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -197,11 +195,16 @@ function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEd
     <li className="item" data-menu={menuOpen}>
       <a className="tile-link" href={shortcut.url}>
         <span className="tile">
-          {iconFailed ? (
+          {logo.state === "letter" ? (
             <span className="letter" aria-hidden="true">{shortcut.name.charAt(0).toUpperCase()}</span>
-          ) : (
-            <img src={faviconUrl(shortcut.url)} width={32} height={32} alt="" onError={() => setIconFailed(true)} />
-          )}
+          ) : logo.state === "ready" ? (
+            <>
+              {logo.plate && <span className="plate" />}
+              <img className="logo" src={logo.src} alt="" data-ink={logo.ink.join(" ")} />
+            </>
+          ) : logo.state === "processing" ? (
+            <img src={faviconUrl(shortcut.url)} width={32} height={32} alt="" />
+          ) : null}
         </span>
         <span className="label">{shortcut.name}</span>
       </a>
