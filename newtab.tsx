@@ -1,0 +1,233 @@
+import "@fontsource/newsreader/500.css"
+import "@fontsource/newsreader/500-italic.css"
+import "@fontsource/instrument-sans/400.css"
+import "@fontsource/instrument-sans/500.css"
+import "./style.css"
+
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+
+import { CustomizePanel } from "~components/CustomizePanel"
+import { ShortcutDialog } from "~components/ShortcutDialog"
+import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
+import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
+
+export default function NewTab() {
+  const [settings, setSettings, { isLoading: settingsLoading }] = useSettings()
+  const [shortcuts, setShortcuts, { isLoading: shortcutsLoading }] = useShortcuts()
+  const [wallpaper, setWallpaper] = useState<{ url: string; lum: number } | null>()
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [editing, setEditing] = useState<Shortcut | "new" | null>(null)
+
+  useEffect(() => {
+    loadWallpaper()
+      .then((w) => setWallpaper(w ? { url: URL.createObjectURL(w.blob), lum: w.lum } : null))
+      .catch(() => setWallpaper(null))
+  }, [])
+
+  async function changeWallpaper(file: File) {
+    const lum = await luminance(file)
+    await saveWallpaper({ blob: file, lum })
+    setWallpaper((old) => {
+      if (old) URL.revokeObjectURL(old.url)
+      return { url: URL.createObjectURL(file), lum }
+    })
+  }
+
+  const lum = wallpaper?.lum ?? 0.15
+  const vars = { "--tint": 0.25 + 0.35 * lum, "--veil": 0.12 + 0.5 * lum } as CSSProperties
+
+  return (
+    <div className="app" style={vars}>
+      <div
+        className="wallpaper"
+        data-ready={wallpaper !== undefined}
+        style={{
+          backgroundImage: wallpaper ? `url(${wallpaper.url})` : undefined,
+          filter: `blur(${settings.blur * 0.2}px) brightness(${1 - settings.dim / 100})`
+        }}
+      />
+      <div className="veil" />
+      <main className="stack" hidden={settingsLoading || shortcutsLoading}>
+        <Clock settings={settings} />
+        <Shortcuts
+          shortcuts={shortcuts}
+          settings={settings}
+          onAdd={() => setEditing("new")}
+          onEdit={setEditing}
+          onRemove={(id) => setShortcuts((list = []) => list.filter((s) => s.id !== id))}
+        />
+      </main>
+      <button className="customize glass" aria-label="Customize" onClick={() => setPanelOpen(true)}>
+        <SlidersIcon />
+      </button>
+      {panelOpen && (
+        <CustomizePanel
+          settings={settings}
+          onChange={(patch) => setSettings((s) => ({ ...s!, ...patch }))}
+          wallpaperUrl={wallpaper?.url}
+          onWallpaper={changeWallpaper}
+          onClose={() => setPanelOpen(false)}
+        />
+      )}
+      {editing && (
+        <ShortcutDialog
+          shortcut={editing === "new" ? undefined : editing}
+          onSave={(s) =>
+            setShortcuts((list = []) =>
+              editing === "new" ? [...list, s] : list.map((x) => (x.id === s.id ? s : x))
+            )
+          }
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  return now
+}
+
+function Clock({ settings }: { settings: Settings }) {
+  const now = useNow()
+  const parts = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    second: settings.seconds ? "2-digit" : undefined,
+    hourCycle: settings.hour12 ? "h12" : "h23"
+  }).formatToParts(now)
+  const date = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(now)
+
+  return (
+    <>
+      <time className="time" dateTime={now.toISOString()}>
+        {parts.map((p, i) =>
+          p.type === "dayPeriod" ? (
+            <span key={i} className="period">{p.value}</span>
+          ) : p.type === "literal" ? (
+            p.value.trim() && <span key={i} className="colon">{p.value}</span>
+          ) : (
+            p.value
+          )
+        )}
+      </time>
+      {settings.showDate && <p className="date">{date}</p>}
+    </>
+  )
+}
+
+const faviconUrl = (url: string) =>
+  `${chrome.runtime.getURL("/_favicon/")}?pageUrl=${encodeURIComponent(url)}&size=64`
+
+function Shortcuts(props: {
+  shortcuts: Shortcut[]
+  settings: Settings
+  onAdd: () => void
+  onEdit: (s: Shortcut) => void
+  onRemove: (id: string) => void
+}) {
+  const { settings } = props
+  return (
+    <ul className="shortcuts" data-shape={settings.shape} data-labels={settings.labels}>
+      {props.shortcuts.map((s) => (
+        <ShortcutItem key={s.id} shortcut={s} onEdit={() => props.onEdit(s)} onRemove={() => props.onRemove(s.id)} />
+      ))}
+      <li className="item">
+        <button className="tile-link" onClick={props.onAdd}>
+          <span className="tile">
+            <PlusIcon />
+          </span>
+          <span className="label">Add shortcut</span>
+        </button>
+      </li>
+    </ul>
+  )
+}
+
+function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEdit: () => void; onRemove: () => void }) {
+  const [iconFailed, setIconFailed] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    menuRef.current?.querySelector("button")?.focus()
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node) && !moreRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      setMenuOpen(false)
+      moreRef.current?.focus()
+    }
+    document.addEventListener("pointerdown", onDown)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("pointerdown", onDown)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [menuOpen])
+
+  const pick = (action: () => void) => () => {
+    setMenuOpen(false)
+    action()
+  }
+
+  return (
+    <li className="item" data-menu={menuOpen}>
+      <a className="tile-link" href={shortcut.url}>
+        <span className="tile">
+          {iconFailed ? (
+            <span className="letter" aria-hidden="true">{shortcut.name.charAt(0).toUpperCase()}</span>
+          ) : (
+            <img src={faviconUrl(shortcut.url)} width={32} height={32} alt="" onError={() => setIconFailed(true)} />
+          )}
+        </span>
+        <span className="label">{shortcut.name}</span>
+      </a>
+      <button
+        ref={moreRef}
+        className="more"
+        aria-label={`More options for ${shortcut.name}`}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((o) => !o)}>
+        <DotsIcon />
+      </button>
+      {menuOpen && (
+        <div ref={menuRef} className="menu glass" role="menu" aria-label={shortcut.name}>
+          <button role="menuitem" onClick={pick(onEdit)}>Edit shortcut</button>
+          <button role="menuitem" className="danger" onClick={pick(onRemove)}>Remove</button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+const SlidersIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+    <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
+    <circle cx="15" cy="8" r="2" />
+    <circle cx="9" cy="16" r="2" />
+  </svg>
+)
+
+const PlusIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+)
+
+const DotsIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </svg>
+)
