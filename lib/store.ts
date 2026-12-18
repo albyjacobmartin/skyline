@@ -29,7 +29,7 @@ const DEFAULT_SHORTCUTS: Shortcut[] = [
   ["YouTube", "https://www.youtube.com/"],
   ["Gmail", "https://mail.google.com/mail/u/0/#inbox"],
   ["Google Drive", "https://drive.google.com/drive/my-drive"],
-  ["Google Calendar", "https://calendar.google.com/calendar/u/0/r"],
+  ["Calendar", "https://calendar.google.com/calendar/u/0/r"],
   ["GitHub", "https://github.com/albyjacobmartin"],
   ["LinkedIn", "https://www.linkedin.com/in/albyjacobmartin/"]
 ].map(([name, url], i) => ({ id: `default-${i}`, name, url }))
