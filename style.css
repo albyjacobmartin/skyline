@@ -21,7 +21,7 @@
   --r-2xl: 28px;
   --r-full: 999px;
 
-  --tile: 32px;
+  --tile: 48px;
   --r-tile: calc(var(--tile) * 0.34375); /* 22px on the original 64px tile */
   --r-panel: var(--r-2xl);
   --panel-pad: 24px;
@@ -36,7 +36,7 @@
   --switch-inset: 3px;
   --r-preview: var(--r-lg);
   --pill-inset: 12px;
-  --more-size: 20px;
+  --more-size: 24px;
 
   --time-size: clamp(96px, 11vw, 164px);
   /* Newsreader's colon sits at x-height; this lifts it to the middle of the figures (measured: 20px low at 164px). */
