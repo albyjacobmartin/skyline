@@ -37,6 +37,10 @@
   --r-preview: var(--r-lg);
   --pill-inset: 12px;
   --more-size: 26px;
+
+  --time-size: clamp(96px, 11vw, 164px);
+  /* Newsreader's colon sits at x-height; this lifts it to the middle of the figures (measured: 20px low at 164px). */
+  --colon-raise: -0.12em;
   color-scheme: dark;
 }
 
@@ -96,15 +100,18 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .time {
   font-family: var(--serif);
   font-weight: 500;
-  font-size: clamp(96px, 11vw, 164px);
+  position: relative;
+  font-size: var(--time-size);
   line-height: 1;
   letter-spacing: -0.03em;
+  padding-right: 0.03em; /* the trailing negative letter-spacing would push the ink right of centre */
   font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
   white-space: nowrap;
 }
-.time .colon { color: rgba(255, 255, 255, 0.85); }
-.time .period { font-size: 0.25em; letter-spacing: 0; margin-left: 0.3em; }
+.time .colon { position: relative; top: var(--colon-raise); color: rgba(255, 255, 255, 0.85); }
+/* Out of flow so AM/PM never shifts the digits off centre; bottom edge = baseline once trimmed. */
+.time .period { position: absolute; left: 100%; bottom: 0; margin-left: 0.3em; font-size: 0.25em; line-height: 1; letter-spacing: 0; }
 
 .date {
   margin: 8px 0 0;
@@ -231,7 +238,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 }
 .menu button {
   text-align: left;
-  padding: 10px 12px;
+  height: 38px;
+  padding: 0 12px;
   border-radius: calc(var(--r-menu) - var(--menu-inset));
   font-size: 14px;
   font-weight: 500;
@@ -302,11 +310,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   margin: calc(var(--close-inset) - var(--panel-pad) - 1px) calc(var(--close-inset) - var(--panel-pad) - 1px) 20px 0;
 }
 
-/* Trim the title to its cap height so its centre is the centre of the capitals, on the close button's line. */
-@supports (text-box: trim-both cap alphabetic) {
-  .panel-head .title { text-box: trim-both cap alphabetic; }
-}
-
 .close {
   display: grid;
   place-items: center;
@@ -364,7 +367,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   border: 1px solid var(--hairline);
 }
 .segmented button {
-  padding: 6px 12px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: calc(var(--r-seg) - var(--seg-inset));
   font-size: 13px;
   font-weight: 500;
@@ -385,7 +389,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   position: absolute;
   right: var(--pill-inset);
   bottom: var(--pill-inset);
-  padding: 7px 14px;
+  height: 32px;
+  padding: 0 14px;
   border-radius: var(--r-full);
   font-size: 13px;
   font-weight: 500;
@@ -425,7 +430,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .panel-foot { display: flex; align-items: center; justify-content: space-between; }
-.text-btn { font-weight: 500; padding: 6px 0; border-radius: var(--r-xs); }
+.text-btn { height: 30px; font-weight: 500; border-radius: var(--r-xs); }
 .text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .note { font-size: 12px; color: var(--text-3); }
 
@@ -468,6 +473,18 @@ input[type="range"]::-webkit-slider-thumb {
 .ghost:hover { background: rgba(255, 255, 255, 0.1); }
 .primary { background: var(--accent); color: var(--on-accent); }
 .primary:hover { background: rgba(255, 255, 255, 0.88); }
+
+/* Measure spacing from visible letters: boxes trimmed to cap height and baseline (Chrome 133+).
+   Buttons keep fixed heights, so their capitals end up centred. Older browsers keep the untrimmed layout. */
+@supports (text-box: trim-both cap alphabetic) {
+  .time, .time .period, .date, .letter, .panel-head .title,
+  .segmented button, .menu button, .pill, .text-btn, .actions button { text-box: trim-both cap alphabetic; }
+  /* 28px from the time's baseline to the date's capitals, 44px from the date's baseline to the tiles, at a 164px clock */
+  .date { margin-top: calc(var(--time-size) * 28 / 164); }
+  .shortcuts { margin-top: calc(var(--time-size) * 44 / 164); }
+  /* The 30px hit area adds ~10px under the trimmed label; let it overlap the padding so the visible gap is 24px. */
+  .panel-foot { margin-bottom: -10px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop {

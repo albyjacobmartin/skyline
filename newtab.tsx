@@ -93,6 +93,17 @@ function useNow() {
   return now
 }
 
+// Newsreader 500 tabular figures, .time style: ink gap (em) left and right of each digit's cell, measured from pixels.
+// The outer digits decide where the ink sits, so the clock shifts by half their difference to centre the ink.
+// shortcut: tied to the bundled font and the -0.03em tracking; re-measure if either changes.
+const DIGIT_LEFT = [0.0366, 0.0823, 0.0503, 0.064, 0.0122, 0.0564, 0.064, 0.0671, 0.0549, 0.0503]
+const DIGIT_RIGHT = [0.0372, 0.0661, 0.0539, 0.0737, 0.0158, 0.0676, 0.0509, 0.0448, 0.057, 0.0646]
+
+function inkShift(digits: string) {
+  const first = Number(digits[0]), last = Number(digits[digits.length - 1])
+  return Number.isInteger(first) && Number.isInteger(last) ? (DIGIT_RIGHT[last] - DIGIT_LEFT[first]) / 2 : 0
+}
+
 function Clock({ settings }: { settings: Settings }) {
   const now = useNow()
   const parts = new Intl.DateTimeFormat(undefined, {
@@ -105,7 +116,10 @@ function Clock({ settings }: { settings: Settings }) {
 
   return (
     <>
-      <time className="time" dateTime={now.toISOString()}>
+      <time
+        className="time"
+        dateTime={now.toISOString()}
+        style={{ translate: `${inkShift(parts.filter((p) => p.type !== "literal" && p.type !== "dayPeriod").map((p) => p.value).join(""))}em 0` }}>
         {parts.map((p, i) =>
           p.type === "dayPeriod" ? (
             <span key={i} className="period">{p.value}</span>
