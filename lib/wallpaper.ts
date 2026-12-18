@@ -5,7 +5,12 @@ function tx(mode: IDBTransactionMode): Promise<IDBObjectStore> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open("skyline", 1)
     req.onupgradeneeded = () => req.result.createObjectStore("kv")
-    req.onsuccess = () => resolve(req.result.transaction("kv", mode).objectStore("kv"))
+    req.onsuccess = () => {
+      const db = req.result
+      const store = db.transaction("kv", mode).objectStore("kv")
+      db.close() // takes effect once that transaction finishes, so no connection stays open to block a future upgrade
+      resolve(store)
+    }
     req.onerror = () => reject(req.error)
   })
 }
