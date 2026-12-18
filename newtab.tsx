@@ -126,7 +126,9 @@ function Clock({ settings }: { settings: Settings }) {
     minute: "2-digit",
     second: settings.seconds ? "2-digit" : undefined,
     hourCycle: settings.hour12 ? "h12" : "h23"
-  }).formatToParts(now)
+  })
+    .formatToParts(now)
+    .filter((p) => p.type !== "dayPeriod") // 12-hour shows no AM/PM
   const date = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(now)
 
   return (
@@ -134,11 +136,9 @@ function Clock({ settings }: { settings: Settings }) {
       <time
         className="time"
         dateTime={now.toISOString()}
-        style={{ translate: `${inkShift(parts.filter((p) => p.type !== "literal" && p.type !== "dayPeriod").map((p) => p.value).join(""))}em 0` }}>
+        style={{ translate: `${inkShift(parts.filter((p) => p.type !== "literal").map((p) => p.value).join(""))}em 0` }}>
         {parts.map((p, i) =>
-          p.type === "dayPeriod" ? (
-            <span key={i} className="period">{p.value}</span>
-          ) : p.type === "literal" ? (
+          p.type === "literal" ? (
             p.value.trim() && <span key={i} className="colon">{p.value}</span>
           ) : (
             p.value
