@@ -108,17 +108,6 @@ function useNow() {
   return now
 }
 
-// Newsreader 500 tabular figures, .time style: ink gap (em) left and right of each digit's cell, measured from pixels.
-// The outer digits decide where the ink sits, so the clock shifts by half their difference to centre the ink.
-// shortcut: tied to the bundled font and the -0.03em tracking; re-measure if either changes.
-const DIGIT_LEFT = [0.0366, 0.0823, 0.0503, 0.064, 0.0122, 0.0564, 0.064, 0.0671, 0.0549, 0.0503]
-const DIGIT_RIGHT = [0.0372, 0.0661, 0.0539, 0.0737, 0.0158, 0.0676, 0.0509, 0.0448, 0.057, 0.0646]
-
-function inkShift(digits: string) {
-  const first = Number(digits[0]), last = Number(digits[digits.length - 1])
-  return Number.isInteger(first) && Number.isInteger(last) ? (DIGIT_RIGHT[last] - DIGIT_LEFT[first]) / 2 : 0
-}
-
 function Clock({ settings }: { settings: Settings }) {
   const now = useNow()
   const parts = new Intl.DateTimeFormat(undefined, {
@@ -133,10 +122,7 @@ function Clock({ settings }: { settings: Settings }) {
 
   return (
     <>
-      <time
-        className="time"
-        dateTime={now.toISOString()}
-        style={{ translate: `${inkShift(parts.filter((p) => p.type !== "literal").map((p) => p.value).join(""))}em 0` }}>
+      <time className="time" dateTime={now.toISOString()}>
         {parts.map((p, i) =>
           p.type === "literal" ? (
             p.value.trim() && <span key={i} className="colon">{p.value}</span>
@@ -217,7 +203,7 @@ function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEd
               <img className="logo" src={logo.src} alt="" data-ink={logo.ink.join(" ")} />
             </>
           ) : logo.state === "processing" ? (
-            <img src={faviconUrl(shortcut.url)} width={32} height={32} alt="" />
+            <img src={faviconUrl(shortcut.url)} width={16} height={16} alt="" />
           ) : null}
         </span>
         <span className="label">{shortcut.name}</span>
@@ -250,13 +236,13 @@ const SlidersIcon = () => (
 )
 
 const PlusIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <path d="M12 5v14M5 12h14" />
   </svg>
 )
 
 const DotsIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <circle cx="5" cy="12" r="2" />
     <circle cx="12" cy="12" r="2" />
     <circle cx="19" cy="12" r="2" />
