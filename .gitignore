@@ -4,3 +4,4 @@ build/
 *.zip
 .env*
 .DS_Store
+*.tsbuildinfo
