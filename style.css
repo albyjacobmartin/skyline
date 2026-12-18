@@ -11,6 +11,32 @@
   --sans: "Instrument Sans", system-ui, sans-serif;
   --shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
   --ease: 150ms ease-out;
+
+  /* Radius scale. Nested radii are derived, never repeated: inner = outer - inset. */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-2xl: 28px;
+  --r-full: 999px;
+
+  --tile: 64px;
+  --r-tile: var(--r-xl);
+  --r-panel: var(--r-2xl);
+  --panel-pad: 24px;
+  --close-size: 32px;
+  --close-inset: 12px;   /* close centre lands on the panel's corner-arc centre: 12 + 32/2 = 28 */
+  --r-menu: var(--r-lg);
+  --menu-inset: 6px;
+  --r-seg: var(--r-md);
+  --seg-inset: 3px;
+  --switch-h: 24px;
+  --r-switch: calc(var(--switch-h) / 2);
+  --switch-inset: 3px;
+  --r-preview: var(--r-lg);
+  --pill-inset: 12px;
+  --more-size: 26px;
   color-scheme: dark;
 }
 
@@ -113,21 +139,21 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   width: 100%;
   color: inherit;
   text-decoration: none;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
 }
 
 .tile {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 22px;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: var(--r-tile);
   backdrop-filter: blur(24px) saturate(140%);
   background: rgba(0, 0, 0, calc(var(--tint) * 1.1));
   border: 1px solid var(--hairline);
   transition: transform var(--ease), background-color var(--ease);
 }
-.shortcuts[data-shape="circle"] .tile { border-radius: 50%; }
+.shortcuts[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
 .tile img { display: block; }
 .letter { font-family: var(--serif); font-weight: 500; font-size: 28px; line-height: 1; }
 
@@ -159,13 +185,15 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .item[data-menu="true"] .tile { transform: translateY(-2px); background-color: rgba(0, 0, 0, calc(var(--tint) * 1.6)); }
 
 .more {
+  /* Centre sits on the tile's corner curve at 45deg: r * (1 - cos 45deg) = r * 0.2929 in from the top and right edges. */
+  --corner-45: calc(var(--r-tile) * 0.2929);
   position: absolute;
-  top: -8px;
-  left: calc(50% + 32px - 18px);
+  top: calc(var(--corner-45) - var(--more-size) / 2);
+  left: calc(50% + var(--tile) / 2 - var(--corner-45) - var(--more-size) / 2);
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: var(--more-size);
+  height: var(--more-size);
   border-radius: 50%;
   backdrop-filter: blur(20px) saturate(140%);
   background: rgba(0, 0, 0, calc(var(--tint) * 1.6));
@@ -193,8 +221,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   left: 50%;
   translate: -50% 0;
   width: 204px;
-  padding: 6px;
-  border-radius: 16px;
+  padding: var(--menu-inset);
+  border-radius: var(--r-menu);
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
@@ -204,13 +232,12 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .menu button {
   text-align: left;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: calc(var(--r-menu) - var(--menu-inset));
   font-size: 14px;
   font-weight: 500;
   transition: background-color var(--ease);
 }
 .menu button:hover, .menu button:focus-visible { background: rgba(255, 255, 255, 0.1); }
-.menu button:focus-visible { outline-offset: -2px; }
 .danger { color: var(--danger); }
 
 /* ---------- Customize button ---------- */
@@ -262,17 +289,31 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   width: min(448px, calc(100vw - 48px));
   max-width: none;
   max-height: calc(100vh - 120px);
-  border-radius: 28px;
+  border-radius: var(--r-panel);
 }
-.panel-body { padding: 28px 28px 24px; font-size: 14px; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.panel-body { padding: var(--panel-pad); font-size: 14px; }
+/* Pulled into the padding so the close button sits --close-inset from the corner and the title shares its centre line. */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--close-size);
+  /* -1px: the inset is measured from the panel's outer edge, outside its 1px border */
+  margin: calc(var(--close-inset) - var(--panel-pad) - 1px) calc(var(--close-inset) - var(--panel-pad) - 1px) 20px 0;
+}
+
+/* Trim the title to its cap height so its centre is the centre of the capitals, on the close button's line. */
+@supports (text-box: trim-both cap alphabetic) {
+  .panel-head .title { text-box: trim-both cap alphabetic; }
+}
 
 .close {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  flex: none;
+  width: var(--close-size);
+  height: var(--close-size);
+  border-radius: calc(var(--r-panel) - var(--close-inset));
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid var(--hairline);
   transition: background-color var(--ease);
@@ -295,36 +336,36 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   position: relative;
   flex: none;
   width: 40px;
-  height: 24px;
-  border-radius: 12px;
+  height: var(--switch-h);
+  border-radius: var(--r-switch);
   background: rgba(255, 255, 255, 0.18);
-  border: 1px solid var(--hairline);
+  box-shadow: inset 0 0 0 1px var(--hairline); /* hairline without a border, so the knob inset is measured from the outer edge */
   transition: background-color var(--ease);
 }
 .switch::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  top: var(--switch-inset);
+  left: var(--switch-inset);
+  width: calc(var(--switch-h) - 2 * var(--switch-inset));
+  height: calc(var(--switch-h) - 2 * var(--switch-inset));
+  border-radius: calc(var(--r-switch) - var(--switch-inset));
   background: rgba(255, 255, 255, 0.85);
   transition: transform var(--ease), background-color var(--ease);
 }
-.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
-.switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--on-accent); }
+.switch[aria-checked="true"] { background: var(--accent); box-shadow: none; }
+.switch[aria-checked="true"]::after { transform: translateX(calc(40px - var(--switch-h))); background: var(--on-accent); }
 
 .segmented {
   display: flex;
-  padding: 3px;
-  border-radius: 10px;
+  padding: var(--seg-inset);
+  border-radius: var(--r-seg);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--hairline);
 }
 .segmented button {
   padding: 6px 12px;
-  border-radius: 7px;
+  border-radius: calc(var(--r-seg) - var(--seg-inset));
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
@@ -336,16 +377,16 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   position: relative;
   height: 132px;
   margin: 8px 0 14px;
-  border-radius: 16px;
+  border-radius: var(--r-preview);
   border: 1px solid var(--hairline);
   background: linear-gradient(180deg, #0d1a3d 0%, #1d2b5a 38%, #5b4a6b 68%, #c7804a 100%) center / cover no-repeat;
 }
 .pill {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: var(--pill-inset);
+  bottom: var(--pill-inset);
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   font-size: 13px;
   font-weight: 500;
   backdrop-filter: blur(20px) saturate(140%);
@@ -384,13 +425,13 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .panel-foot { display: flex; align-items: center; justify-content: space-between; }
-.text-btn { font-weight: 500; padding: 6px 0; border-radius: 4px; }
+.text-btn { font-weight: 500; padding: 6px 0; border-radius: var(--r-xs); }
 .text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 .note { font-size: 12px; color: var(--text-3); }
 
 /* Shortcut dialog */
 
-.dialog { width: min(520px, calc(100vw - 48px)); border-radius: 28px; }
+.dialog { width: min(520px, calc(100vw - 48px)); border-radius: var(--r-2xl); }
 .dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .dialog-body { padding: 28px; font-size: 14px; }
 .dialog .title { font-size: 32px; margin-bottom: 20px; }
@@ -402,7 +443,7 @@ input[type="range"]::-webkit-slider-thumb {
   width: 100%;
   height: 48px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   font-size: 15px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--hairline);
@@ -419,7 +460,7 @@ input[type="range"]::-webkit-slider-thumb {
 .actions button {
   height: 40px;
   padding: 0 20px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   font-weight: 500;
   transition: background-color var(--ease);
 }
