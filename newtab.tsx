@@ -102,8 +102,14 @@ export default function NewTab() {
 function useNow() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(id)
+    // Tick on each whole second; a plain 1s interval drifts across second boundaries and skips or repeats seconds.
+    let id = 0
+    const tick = () => {
+      setNow(new Date())
+      id = window.setTimeout(tick, 1000 - (Date.now() % 1000))
+    }
+    tick()
+    return () => clearTimeout(id)
   }, [])
   return now
 }

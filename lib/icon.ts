@@ -4,9 +4,11 @@ import { useEffect, useState } from "react"
 export const faviconUrl = (url: string) =>
   `${chrome.runtime.getURL("/_favicon/")}?pageUrl=${encodeURIComponent(url)}&size=64`
 
-const TILE = 64 // css px; the output PNG covers the whole tile at 2x
+// Sizes below are design px on a 64px tile. The PNG is drawn for that tile and the page scales it to --tile,
+// so on screen they shrink by --tile / 64 (0.75 at 48px).
+const TILE = 64
 const OUT = TILE * 2
-const TARGET_AREA = 26 * 26 // css px² of ink
+const TARGET_AREA = 26 * 26 // design px² of ink
 const MIN_SIDE = 20
 const MAX_SIDE = 34
 const PLATE = 38
@@ -51,7 +53,7 @@ export function analyze(d: ArrayLike<number>, w: number, h: number): Analysis {
 
 export type Layout = {
   mode: "plain" | "white" | "plate"
-  scale: number // css px per source px
+  scale: number // design px per source px
   centre: { x: number; y: number } // source px placed at the tile centre
 }
 
@@ -75,7 +77,7 @@ export function layout(a: Analysis): Layout | null {
   }
 }
 
-/** Ink box on the tile in css px, for the dev overlay. */
+/** Ink box on the tile in design px, for the dev overlay. */
 export function inkBox(a: Analysis, l: Layout) {
   const b = a.box!
   const s = l.scale
@@ -128,8 +130,9 @@ async function render(url: string): Promise<Logo | null> {
 
 // One storage key for all logos; bump the version to re-process every icon after changing the rules above.
 const CACHE_KEY = "iconCache"
-const CACHE_VERSION = 1
-type Cache = { version: number; entries: Record<string, Logo & { url: string }> }
+const CACHE_VERSION = 2
+// Keyed by page URL: two shortcuts on one site each keep their own entry.
+type Cache = { version: number; entries: Record<string, Logo> }
 
 const readCache = async (): Promise<Cache> => {
   const c = (await chrome.storage.local.get(CACHE_KEY))[CACHE_KEY] as Cache | undefined
@@ -137,10 +140,10 @@ const readCache = async (): Promise<Cache> => {
 }
 let cacheRead: Promise<Cache> | undefined
 let writes = Promise.resolve()
-const remember = (host: string, entry: Logo & { url: string }) =>
+const remember = (url: string, entry: Logo) =>
   (writes = writes.then(async () => {
     const c = await readCache() // re-read so tiles finishing together (or other tabs) don't drop each other's entries
-    c.entries[host] = entry
+    c.entries[url] = entry
     await chrome.storage.local.set({ [CACHE_KEY]: c })
   }).catch((err) => console.error("Icon cache not saved:", err)))
 
@@ -151,16 +154,15 @@ export function useLogo(url: string): LogoState {
   const [s, set] = useState<LogoState>({ state: "loading" })
   useEffect(() => {
     let live = true
-    const host = new URL(url).hostname
     ;(async () => {
-      const hit = (await (cacheRead ??= readCache())).entries[host]
-      if (hit?.url === url) return live && set({ state: "ready", ...hit })
+      const hit = (await (cacheRead ??= readCache())).entries[url]
+      if (hit) return live && set({ state: "ready", ...hit })
       live && set({ state: "processing" })
       const logo = await render(url).catch(() => null)
       if (!live) return
       if (!logo) return set({ state: "letter" })
       set({ state: "ready", ...logo })
-      remember(host, { url, ...logo })
+      remember(url, logo)
     })()
     return () => {
       live = false

@@ -35,6 +35,7 @@ npm run dev        # watch build into build/chrome-mv3-dev, load that folder unp
 npm run build      # production build into build/chrome-mv3-prod
 npm run typecheck  # tsc --noEmit
 npm test           # URL and logo-balance tests (Node's built-in runner)
+npm run e2e        # browser checks on the production build (needs Chromium: see e2e/run.mjs)
 ```
 
 In a dev build, open the new tab with `?grid=1` (for example `chrome-extension://<id>/newtab.html?grid=1`) to see an alignment overlay: icon keylines and ink boxes, optical centres, the clock's centre line and nested corner radii. Production builds leave it out.

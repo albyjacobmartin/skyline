@@ -10,7 +10,8 @@
     "dev": "plasmo dev",
     "build": "plasmo build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/"
+    "test": "node --test lib/",
+    "e2e": "node e2e/run.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-sans": "^5.3.1",
