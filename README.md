@@ -1,0 +1,65 @@
+# Skyline New Tab
+
+A calm, designed new tab page for Chrome. It shows a large clock and date, a row of your shortcuts, and a wallpaper you choose. There is no search bar, no feed and no account.
+
+Everything stays on your device. The page makes no network requests and collects no analytics.
+
+## Features
+
+- Clock and date that follow your locale, in 24-hour or 12-hour format, with optional seconds
+- Shortcuts with real site icons from Chrome's favicon cache. You can add, edit and remove them.
+- A customize panel (the round button, bottom right) that applies every change immediately:
+  - Clock: time format, show seconds, show date
+  - Shortcuts: show labels, tile shape (circle or rounded)
+  - Background: your own image, dim, blur
+- Glass surfaces adjust to how bright your wallpaper is, so the text stays readable on light photos
+
+## Install (load unpacked)
+
+This extension is not on the Chrome Web Store. Build it and load it yourself:
+
+```sh
+npm install
+npm run build
+```
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the `build/chrome-mv3-prod` folder.
+4. Open a new tab. If Chrome asks whether to keep the change to your new tab page, choose **Keep it**.
+
+## Develop
+
+```sh
+npm run dev        # watch build into build/chrome-mv3-dev, load that folder unpacked
+npm run build      # production build into build/chrome-mv3-prod
+npm run typecheck  # tsc --noEmit
+npm test           # URL normalization tests (Node's built-in runner)
+```
+
+Built with [Plasmo](https://www.plasmo.com/), React 18 and TypeScript. Styles are one plain CSS file (`style.css`).
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| `storage` | Saves your settings and shortcuts in `chrome.storage.local` |
+| `favicon` | Shows shortcut icons from Chrome's own favicon cache, so no request goes to the sites |
+| `unlimitedStorage` | Lets a large wallpaper photo be stored in IndexedDB |
+
+The extension has no host permissions and cannot read the pages you visit.
+
+## Privacy
+
+Nothing leaves your device. Settings and shortcuts live in Chrome's local extension storage. Your wallpaper lives in the extension's IndexedDB. Nothing syncs across devices. Fonts are bundled with the extension, so the page loads no web fonts.
+
+A shortcut shows a generic globe icon until you have visited the site at least once in Chrome. The icon comes from Chrome's cache, not from the site.
+
+## Credits
+
+- Wallpaper photo in the screenshots: _photographer name and link go here_
+- Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL Open Font License), via Fontsource
+
+## License
+
+[MIT](LICENSE)
