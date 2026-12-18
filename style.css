@@ -53,7 +53,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 52% 46% at 50% 26%, rgba(0, 0, 0, var(--veil)), transparent 100%);
+  /* Holds full strength over the clock and shortcut row, then fades out. */
+  background: radial-gradient(ellipse 58% 56% at 50% 28%, rgba(0, 0, 0, var(--veil)) 30%, transparent 100%);
 }
 
 /* ---------- Clock ---------- */

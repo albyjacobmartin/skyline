@@ -34,7 +34,7 @@ export default function NewTab() {
   }
 
   const lum = wallpaper?.lum ?? 0.15
-  const vars = { "--tint": 0.25 + 0.35 * lum, "--veil": 0.12 + 0.3 * lum } as CSSProperties
+  const vars = { "--tint": 0.25 + 0.35 * lum, "--veil": 0.12 + 0.5 * lum } as CSSProperties
 
   return (
     <div className="app" style={vars}>
