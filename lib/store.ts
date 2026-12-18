@@ -26,12 +26,12 @@ export const DEFAULTS: Settings = {
 export type Shortcut = { id: string; name: string; url: string }
 
 const DEFAULT_SHORTCUTS: Shortcut[] = [
-  ["Gmail", "https://mail.google.com/"],
   ["YouTube", "https://www.youtube.com/"],
-  ["Figma", "https://www.figma.com/"],
-  ["Notion", "https://www.notion.so/"],
-  ["Claude", "https://claude.ai/"],
-  ["Spotify", "https://open.spotify.com/"]
+  ["Gmail", "https://mail.google.com/mail/u/0/#inbox"],
+  ["Google Drive", "https://drive.google.com/drive/my-drive"],
+  ["Calendar", "https://calendar.google.com/calendar/u/0/r"],
+  ["GitHub", "https://github.com/albyjacobmartin"],
+  ["LinkedIn", "https://www.linkedin.com/in/albyjacobmartin/"]
 ].map(([name, url], i) => ({ id: `default-${i}`, name, url }))
 
 // Stored values merge over defaults so settings added later don't break existing installs.

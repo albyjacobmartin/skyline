@@ -8,9 +8,12 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
-import { faviconUrl, useLogo } from "~lib/icon"
+import { defaultFaviconUrl, faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
+
+// Tab icon: Chrome's default favicon. (Asking for chrome://newtab/'s icon returns this extension's own icon.)
+document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: defaultFaviconUrl() }))
 
 // ?grid=1 alignment overlay. The NODE_ENV check is replaced at build time, so production bundles drop it entirely.
 const GridOverlay =
@@ -123,7 +126,9 @@ function Clock({ settings }: { settings: Settings }) {
     minute: "2-digit",
     second: settings.seconds ? "2-digit" : undefined,
     hourCycle: settings.hour12 ? "h12" : "h23"
-  }).formatToParts(now)
+  })
+    .formatToParts(now)
+    .filter((p) => p.type !== "dayPeriod") // 12-hour shows no AM/PM
   const date = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(now)
 
   return (
@@ -131,11 +136,9 @@ function Clock({ settings }: { settings: Settings }) {
       <time
         className="time"
         dateTime={now.toISOString()}
-        style={{ translate: `${inkShift(parts.filter((p) => p.type !== "literal" && p.type !== "dayPeriod").map((p) => p.value).join(""))}em 0` }}>
+        style={{ translate: `${inkShift(parts.filter((p) => p.type !== "literal").map((p) => p.value).join(""))}em 0` }}>
         {parts.map((p, i) =>
-          p.type === "dayPeriod" ? (
-            <span key={i} className="period">{p.value}</span>
-          ) : p.type === "literal" ? (
+          p.type === "literal" ? (
             p.value.trim() && <span key={i} className="colon">{p.value}</span>
           ) : (
             p.value
