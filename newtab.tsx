@@ -8,9 +8,12 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
-import { faviconUrl, useLogo } from "~lib/icon"
+import { defaultFaviconUrl, faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
+
+// Tab icon: Chrome's default favicon. (Asking for chrome://newtab/'s icon returns this extension's own icon.)
+document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: defaultFaviconUrl() }))
 
 // ?grid=1 alignment overlay. The NODE_ENV check is replaced at build time, so production bundles drop it entirely.
 const GridOverlay =

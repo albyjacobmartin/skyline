@@ -94,10 +94,10 @@ async function pixels(src: string) {
   return { img, w, h, data: ctx.getImageData(0, 0, w, h).data }
 }
 
-// Chrome answers an uncached page with its default globe rather than an error; that counts as a missing favicon.
+// Chrome answers a page it has no icon for with its default favicon (a globe) rather than an error.
+export const defaultFaviconUrl = () => faviconUrl("https://missing-favicon.invalid/")
 let globe: Promise<Uint8ClampedArray | null> | undefined
-const defaultIcon = () =>
-  (globe ??= pixels(faviconUrl("https://missing-favicon.invalid/")).then((p) => p.data, () => null))
+const defaultIcon = () => (globe ??= pixels(defaultFaviconUrl()).then((p) => p.data, () => null))
 
 export type Logo = { src: string; plate: boolean; ink: number[] }
 
