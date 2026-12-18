@@ -4,12 +4,19 @@ import "@fontsource/instrument-sans/400.css"
 import "@fontsource/instrument-sans/500.css"
 import "./style.css"
 
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
+import { faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
+
+// ?grid=1 alignment overlay. The NODE_ENV check is replaced at build time, so production bundles drop it entirely.
+const GridOverlay =
+  process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("grid")
+    ? lazy(() => import("~components/GridOverlay"))
+    : null
 
 export default function NewTab() {
   const [settings, setSettings, { isLoading: settingsLoading }] = useSettings()
@@ -80,6 +87,11 @@ export default function NewTab() {
           onClose={() => setEditing(null)}
         />
       )}
+      {GridOverlay && (
+        <Suspense fallback={null}>
+          <GridOverlay />
+        </Suspense>
+      )}
     </div>
   )
 }
@@ -91,6 +103,17 @@ function useNow() {
     return () => clearInterval(id)
   }, [])
   return now
+}
+
+// Newsreader 500 tabular figures, .time style: ink gap (em) left and right of each digit's cell, measured from pixels.
+// The outer digits decide where the ink sits, so the clock shifts by half their difference to centre the ink.
+// shortcut: tied to the bundled font and the -0.03em tracking; re-measure if either changes.
+const DIGIT_LEFT = [0.0366, 0.0823, 0.0503, 0.064, 0.0122, 0.0564, 0.064, 0.0671, 0.0549, 0.0503]
+const DIGIT_RIGHT = [0.0372, 0.0661, 0.0539, 0.0737, 0.0158, 0.0676, 0.0509, 0.0448, 0.057, 0.0646]
+
+function inkShift(digits: string) {
+  const first = Number(digits[0]), last = Number(digits[digits.length - 1])
+  return Number.isInteger(first) && Number.isInteger(last) ? (DIGIT_RIGHT[last] - DIGIT_LEFT[first]) / 2 : 0
 }
 
 function Clock({ settings }: { settings: Settings }) {
@@ -105,7 +128,10 @@ function Clock({ settings }: { settings: Settings }) {
 
   return (
     <>
-      <time className="time" dateTime={now.toISOString()}>
+      <time
+        className="time"
+        dateTime={now.toISOString()}
+        style={{ translate: `${inkShift(parts.filter((p) => p.type !== "literal" && p.type !== "dayPeriod").map((p) => p.value).join(""))}em 0` }}>
         {parts.map((p, i) =>
           p.type === "dayPeriod" ? (
             <span key={i} className="period">{p.value}</span>
@@ -120,9 +146,6 @@ function Clock({ settings }: { settings: Settings }) {
     </>
   )
 }
-
-const faviconUrl = (url: string) =>
-  `${chrome.runtime.getURL("/_favicon/")}?pageUrl=${encodeURIComponent(url)}&size=64`
 
 function Shortcuts(props: {
   shortcuts: Shortcut[]
@@ -150,7 +173,7 @@ function Shortcuts(props: {
 }
 
 function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEdit: () => void; onRemove: () => void }) {
-  const [iconFailed, setIconFailed] = useState(false)
+  const logo = useLogo(shortcut.url)
   const [menuOpen, setMenuOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -183,11 +206,16 @@ function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEd
     <li className="item" data-menu={menuOpen}>
       <a className="tile-link" href={shortcut.url}>
         <span className="tile">
-          {iconFailed ? (
+          {logo.state === "letter" ? (
             <span className="letter" aria-hidden="true">{shortcut.name.charAt(0).toUpperCase()}</span>
-          ) : (
-            <img src={faviconUrl(shortcut.url)} width={32} height={32} alt="" onError={() => setIconFailed(true)} />
-          )}
+          ) : logo.state === "ready" ? (
+            <>
+              {logo.plate && <span className="plate" />}
+              <img className="logo" src={logo.src} alt="" data-ink={logo.ink.join(" ")} />
+            </>
+          ) : logo.state === "processing" ? (
+            <img src={faviconUrl(shortcut.url)} width={32} height={32} alt="" />
+          ) : null}
         </span>
         <span className="label">{shortcut.name}</span>
       </a>
