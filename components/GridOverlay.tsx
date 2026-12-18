@@ -46,8 +46,9 @@ export default function GridOverlay() {
     }
     document.querySelectorAll(".tile").forEach((tile, i) => {
       const t = box(tile), cx = t.x + t.w / 2, cy = t.y + t.h / 2
-      marks.push(<rect key={`k${i}`} x={cx - 16} y={cy - 16} width={32} height={32} fill="none" stroke="#22d3ee" strokeWidth={0.75} />)
-      const ink = tile.querySelector<HTMLElement>(".logo")?.dataset.ink?.split(" ").map(Number)
+      marks.push(<rect key={`k${i}`} x={cx - t.w / 4} y={cy - t.w / 4} width={t.w / 2} height={t.w / 2} fill="none" stroke="#22d3ee" strokeWidth={0.75} />)
+      // data-ink is in the logo's 64px design space; the image is scaled to the tile.
+      const ink = tile.querySelector<HTMLElement>(".logo")?.dataset.ink?.split(" ").map((v) => (Number(v) * t.w) / 64)
       if (ink) marks.push(<rect key={`i${i}`} x={t.x + ink[0]} y={t.y + ink[1]} width={ink[2]} height={ink[3]} fill="none" stroke="#f472b6" strokeWidth={0.75} />)
       cross(`c${i}`, cx, cy, "#facc15")
     })

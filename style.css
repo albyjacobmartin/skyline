@@ -21,8 +21,8 @@
   --r-2xl: 28px;
   --r-full: 999px;
 
-  --tile: 64px;
-  --r-tile: var(--r-xl);
+  --tile: 32px;
+  --r-tile: calc(var(--tile) * 0.34375); /* 22px on the original 64px tile */
   --r-panel: var(--r-2xl);
   --panel-pad: 24px;
   --close-size: 32px;
@@ -36,7 +36,7 @@
   --switch-inset: 3px;
   --r-preview: var(--r-lg);
   --pill-inset: 12px;
-  --more-size: 26px;
+  --more-size: 20px;
 
   --time-size: clamp(96px, 11vw, 164px);
   /* Newsreader's colon sits at x-height; this lifts it to the middle of the figures (measured: 20px low at 164px). */
@@ -165,13 +165,13 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .tile .logo { position: absolute; inset: -1px; width: var(--tile); height: var(--tile); }
 /* Light plate for dark, colourful logos; concentric with the tile corner for either shape. */
 .plate {
-  --plate-inset: calc((var(--tile) - 38px) / 2);
+  --plate-inset: calc(var(--tile) * 13 / 64); /* 38px plate on a 64px tile, scaled */
   position: absolute;
   inset: calc(var(--plate-inset) - 1px);
   border-radius: calc(var(--r-tile) - var(--plate-inset));
   background: rgba(255, 255, 255, 0.92);
 }
-.letter { font-family: var(--serif); font-weight: 500; font-size: 28px; line-height: 1; }
+.letter { font-family: var(--serif); font-weight: 500; font-size: calc(var(--tile) * 0.4375); line-height: 1; }
 
 .label {
   margin-top: 10px;
