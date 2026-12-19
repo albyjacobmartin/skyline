@@ -444,6 +444,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   transition: background-color var(--ease);
 }
 .pill:hover { background: rgba(0, 0, 0, 0.7); }
+.pill-left { right: auto; left: var(--pill-inset); }
 
 .slider { padding: 8px 0; }
 .slider-head { display: flex; justify-content: space-between; margin-bottom: 10px; }

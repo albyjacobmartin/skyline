@@ -9,6 +9,7 @@ export function CustomizePanel(props: {
   onChange: (patch: Partial<Settings>) => void
   wallpaperUrl?: string
   onWallpaper: (file: File) => Promise<void>
+  onDefaultWallpaper?: () => Promise<void> // set only while the user's own photo is showing
   onClose: () => void
 }) {
   const { settings: s, onChange } = props
@@ -53,6 +54,13 @@ export function CustomizePanel(props: {
         <section aria-labelledby="sec-bg">
           <h3 id="sec-bg">Background</h3>
           <div className="preview" style={{ backgroundImage: props.wallpaperUrl ? `url(${props.wallpaperUrl})` : undefined }}>
+            {props.onDefaultWallpaper && (
+              <button
+                className="pill pill-left"
+                onClick={() => props.onDefaultWallpaper!().catch((err) => console.error("Wallpaper not reset:", err))}>
+                Use default
+              </button>
+            )}
             <button className="pill" onClick={() => fileRef.current?.click()}>Change image</button>
             <input
               ref={fileRef}

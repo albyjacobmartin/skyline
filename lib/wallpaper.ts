@@ -29,6 +29,10 @@ export const saveWallpaper = async (w: Wallpaper) => {
   await done((await tx("readwrite")).put(w, "wallpaper"))
 }
 
+export const clearWallpaper = async () => {
+  await done((await tx("readwrite")).delete("wallpaper"))
+}
+
 /** Average perceived luminance (0 to 1) of the image, sampled at 16x16. Rejects if the file isn't a decodable image. */
 export async function luminance(blob: Blob): Promise<number> {
   const bmp = await createImageBitmap(blob, { resizeWidth: 16, resizeHeight: 16, resizeQuality: "medium" })

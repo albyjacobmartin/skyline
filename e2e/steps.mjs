@@ -215,6 +215,14 @@ export default async function (h) {
   await open()
   check("wallpaper survives reload", await ev(`return !!document.querySelector('.wallpaper img')?.src.startsWith('blob:')`))
 
+  // ---------- back to the default photo ----------
+  await clickSel(".customize")
+  await clickText("Use default")
+  check("Use default brings back the bundled photo", await ev(`return document.querySelector('.wallpaper img').src.startsWith('chrome-extension://') && !document.querySelector('.pill-left')`))
+  await Esc()
+  await open()
+  check("default photo stays after reload", await ev(`return document.querySelector('.wallpaper img').src.startsWith('chrome-extension://')`))
+
   // ---------- empty state ----------
   await ev(`await chrome.storage.local.set({ shortcuts: JSON.stringify([]) })`)
   await open()

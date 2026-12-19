@@ -86,9 +86,9 @@ Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add
 
 ### Wallpaper behaviour
 
-- First run: a built-in dark navy-to-amber gradient fallback (no bundled photo needed). Chrome's own wallpaper is not available to extensions, so "Change image" is our own control.
+- First run: the bundled photo `assets/default-wallpaper.jpg` (credited in the README). The navy-to-amber gradient only shows behind it if the image fails to load. Chrome's own wallpaper is not available to extensions, so "Change image" is our own control, and "Use default" brings the bundled photo back.
 - On image pick: store the Blob + luminance in IndexedDB, update immediately. Revoke old object URLs.
-- Do not hardcode or bundle a photographer's image. (I will add a credit for the photo I use in the README myself.)
+- The bundled default photo is the only one shipped. Any bundled image needs a licence that allows it and a credit in the README.
 
 ### States and quality bar
 

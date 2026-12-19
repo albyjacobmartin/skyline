@@ -12,7 +12,7 @@ import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
 import { defaultFaviconUrl, faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
-import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
+import { clearWallpaper, loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
 
 // Tab icon: Chrome's default favicon. (Asking for chrome://newtab/'s icon returns this extension's own icon.)
 document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: defaultFaviconUrl() }))
@@ -43,7 +43,7 @@ const GridOverlay =
 export default function NewTab() {
   const [settings, setSettings, { isLoading: settingsLoading }] = useSettings()
   const [shortcuts, setShortcuts, { isLoading: shortcutsLoading }] = useShortcuts()
-  const [wallpaper, setWallpaper] = useState<{ img: HTMLImageElement; lum: number } | null>()
+  const [wallpaper, setWallpaper] = useState<{ img: HTMLImageElement; lum: number }>()
   const wallRef = useRef<HTMLDivElement>(null)
   const [panelOpen, setPanelOpen] = useState(false)
   const [editing, setEditing] = useState<Shortcut | "new" | null>(null)
@@ -51,13 +51,10 @@ export default function NewTab() {
 
   useEffect(() => {
     fontsReady.then(() => setFontsLoaded(true))
+    // A store that can't be read shows the default photo too.
     loadWallpaper()
-      .then(async (w) =>
-        setWallpaper(
-          w ? { img: await decoded(URL.createObjectURL(w.blob)), lum: w.lum } : { img: await decoded(defaultWallpaperUrl), lum: DEFAULT_LUM }
-        )
-      )
-      .catch(() => setWallpaper(null))
+      .catch(() => undefined)
+      .then(async (w) => (w ? show(URL.createObjectURL(w.blob), w.lum) : show(defaultWallpaperUrl, DEFAULT_LUM)))
   }, [])
 
   // Before paint, so the photo is in place on the same frame the clock appears.
@@ -68,17 +65,26 @@ export default function NewTab() {
   // Clock, shortcuts and wallpaper appear together, once fonts, settings and the decoded photo are all ready.
   const ready = fontsLoaded && !settingsLoading && !shortcutsLoading && wallpaper !== undefined
 
-  async function changeWallpaper(file: File) {
-    const lum = await luminance(file)
-    await saveWallpaper({ blob: file, lum })
-    const img = await decoded(URL.createObjectURL(file))
+  async function show(src: string, lum: number) {
+    const img = await decoded(src)
     setWallpaper((old) => {
-      if (old) URL.revokeObjectURL(old.img.src)
+      if (old) URL.revokeObjectURL(old.img.src) // no-op for the bundled file's URL
       return { img, lum }
     })
   }
 
-  const lum = wallpaper?.lum ?? 0.15
+  async function changeWallpaper(file: File) {
+    const lum = await luminance(file)
+    await saveWallpaper({ blob: file, lum })
+    await show(URL.createObjectURL(file), lum)
+  }
+
+  async function resetWallpaper() {
+    await clearWallpaper()
+    await show(defaultWallpaperUrl, DEFAULT_LUM)
+  }
+
+  const lum = wallpaper?.lum ?? DEFAULT_LUM
   const vars = { "--tint": 0.25 + 0.35 * lum, "--veil": 0.12 + 0.5 * lum } as CSSProperties
 
   return (
@@ -108,6 +114,8 @@ export default function NewTab() {
           settings={settings}
           onChange={(patch) => setSettings((s) => ({ ...s!, ...patch }))}
           wallpaperUrl={wallpaper?.img.src}
+          // Only a picked photo lives at a blob: URL; the bundled one is a file in the extension.
+          onDefaultWallpaper={wallpaper?.img.src.startsWith("blob:") ? resetWallpaper : undefined}
           onWallpaper={changeWallpaper}
           onClose={() => setPanelOpen(false)}
         />
