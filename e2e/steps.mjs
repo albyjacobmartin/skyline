@@ -242,6 +242,22 @@ export default async function (h) {
   await open()
   check("wallpaper survives reload", await ev(`return !!document.querySelector('.wallpaper img')?.src.startsWith('blob:')`))
 
+  // A camera-sized photo is stored shrunk to just cover the screen, so each new tab decodes fewer pixels.
+  const big = await ev(`const c = new OffscreenCanvas(6000, 4000), x = c.getContext('2d'); x.fillStyle = '#345'; x.fillRect(0, 0, 6000, 4000);
+    return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer())]`)
+  fs.writeFileSync(path.join(outDir, "big.jpg"), Buffer.from(big))
+  await clickSel(".customize")
+  const { root: root2 } = await send("DOM.getDocument")
+  const { nodeId: input2 } = await send("DOM.querySelector", { nodeId: root2.nodeId, selector: ".panel input[type=file]" })
+  await send("DOM.setFileInputFiles", { nodeId: input2, files: [path.join(outDir, "big.jpg")] })
+  await sleep(1500)
+  await Esc()
+  await open()
+  const fit = await ev(`const i = document.querySelector('.wallpaper img'), W = screen.width * devicePixelRatio, H = screen.height * devicePixelRatio;
+    return { w: i.naturalWidth, h: i.naturalHeight, W, H, flag: (await chrome.storage.local.get('customWallpaper')).customWallpaper }`)
+  check("big photo stored shrunk to cover the screen", fit.w < 6000 && Math.abs(fit.w / fit.h - 1.5) < 0.01 && fit.w >= fit.W - 1 && fit.h >= fit.H - 1, `${fit.w}x${fit.h} for a ${fit.W}x${fit.H} screen`)
+  check("custom photo sets the wallpaper flag", fit.flag === true)
+
   // ---------- back to the default photo ----------
   await clickSel(".customize")
   await clickText("Use default")
@@ -249,6 +265,7 @@ export default async function (h) {
   await Esc()
   await open()
   check("default photo stays after reload", await ev(`return document.querySelector('.wallpaper img').src.startsWith('chrome-extension://')`))
+  check("Use default clears the wallpaper flag", (await storage()).customWallpaper === false)
 
   // ---------- empty state ----------
   await ev(`await chrome.storage.local.set({ shortcuts: JSON.stringify([]) })`)

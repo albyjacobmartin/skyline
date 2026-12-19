@@ -22,15 +22,50 @@ function done<T>(req: IDBRequest<T>): Promise<T> {
   })
 }
 
-export const loadWallpaper = async () =>
-  (await done((await tx("readonly")).get("wallpaper"))) as Wallpaper | undefined
+// chrome.storage answers in about 1 ms and IndexedDB in about 25, so this flag lets the default photo skip IndexedDB.
+// Set before a save and cleared after a delete, so a failed write can only cost a wasted read, never hide a photo.
+const FLAG = "customWallpaper"
+const flag = (on: boolean) => chrome.storage.local.set({ [FLAG]: on })
+
+export async function loadWallpaper() {
+  if ((await chrome.storage.local.get(FLAG))[FLAG] === false) return undefined
+  const w = (await done((await tx("readonly")).get("wallpaper"))) as Wallpaper | undefined
+  if (!w) await flag(false) // also covers installs from before the flag
+  return w
+}
 
 export const saveWallpaper = async (w: Wallpaper) => {
+  await flag(true)
   await done((await tx("readwrite")).put(w, "wallpaper"))
 }
 
 export const clearWallpaper = async () => {
   await done((await tx("readwrite")).delete("wallpaper"))
+  await flag(false)
+}
+
+/** Scale that makes w x h just cover W x H, or 1 when it is already no bigger than that. */
+export const coverScale = (w: number, h: number, W: number, H: number) => Math.min(1, Math.max(W / w, H / h))
+
+/**
+ * A photo bigger than the screen, shrunk to just cover it: a 5000x3300 camera photo took 87 ms to decode on
+ * every new tab, its 1920x1267 copy 9. Rejects if the file isn't a decodable image.
+ * shortcut: sized for the screen it was picked on; pick it again after moving to a sharper screen.
+ */
+export async function fitToScreen(file: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" })
+  const k = coverScale(bmp.width, bmp.height, screen.width * devicePixelRatio, screen.height * devicePixelRatio)
+  if (k === 1 || file.type === "image/gif") { // a GIF keeps its animation
+    bmp.close()
+    return file
+  }
+  const canvas = new OffscreenCanvas(Math.round(bmp.width * k), Math.round(bmp.height * k))
+  const ctx = canvas.getContext("2d")!
+  ctx.imageSmoothingQuality = "high"
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
+  bmp.close()
+  // JPEG decodes about 3x faster than WebP; WebP for other types keeps any transparency, which JPEG would turn black.
+  return canvas.convertToBlob({ type: file.type === "image/jpeg" ? "image/jpeg" : "image/webp", quality: 0.9 })
 }
 
 /** Average perceived luminance (0 to 1) of the image, sampled at 16x16. Rejects if the file isn't a decodable image. */

@@ -54,7 +54,7 @@ The extension has no host permissions and cannot read the pages you visit.
 
 ## Privacy
 
-Nothing leaves your device. Settings and shortcuts live in Chrome's local extension storage. Your wallpaper lives in the extension's IndexedDB. Nothing syncs across devices. Fonts are bundled with the extension, so the page loads no web fonts.
+Nothing leaves your device. Settings and shortcuts live in Chrome's local extension storage. Your wallpaper lives in the extension's IndexedDB; a photo larger than your screen is stored shrunk to the screen's size, so new tabs open faster. Pick it again if you move to a sharper screen. Nothing syncs across devices. Fonts are bundled with the extension, so the page loads no web fonts.
 
 A shortcut shows a generic globe icon until you have visited the site at least once in Chrome. The icon comes from Chrome's cache, not from the site.
 

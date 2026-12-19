@@ -92,7 +92,7 @@ Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add
 ### Wallpaper behaviour
 
 - First run: the bundled photo `assets/default-wallpaper.jpg` (credited in the README). The navy-to-amber gradient only shows behind it if the image fails to load. Chrome's own wallpaper is not available to extensions, so "Change image" is our own control, and "Use default" brings the bundled photo back.
-- On image pick: store the Blob + luminance in IndexedDB, update immediately. Revoke old object URLs.
+- On image pick: shrink a photo larger than the screen to just cover it (JPEG stays JPEG; other types become WebP to keep transparency), then store the Blob + luminance in IndexedDB and update immediately. Revoke old object URLs. A `customWallpaper` flag in chrome.storage lets the default photo skip the IndexedDB read.
 - The bundled default photo is the only one shipped. Any bundled image needs a licence that allows it and a credit in the README.
 
 ### States and quality bar

@@ -12,7 +12,7 @@ import { ShortcutDialog } from "~components/ShortcutDialog"
 import { useReorder } from "~components/useReorder"
 import { defaultFaviconUrl, faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
-import { clearWallpaper, loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
+import { clearWallpaper, fitToScreen, loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
 
 // Tab icon: Chrome's default favicon. (Asking for chrome://newtab/'s icon returns this extension's own icon.)
 document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: defaultFaviconUrl() }))
@@ -23,16 +23,21 @@ const fontsReady = Promise.all(
 ).catch(() => {})
 
 // The page shows this same decoded element: a CSS background or a new <img> with the same URL decodes again, after the page appears.
-async function decoded(src: string) {
+async function photo(src: string, lum: number) {
   const img = new Image()
   img.src = src
   await img.decode().catch(() => {}) // an image that won't decode still lets the page show
-  return img
+  return { img, lum }
 }
 
 // Shown until the user picks their own wallpaper. Its luminance, measured once with luminance() on the file.
 // shortcut: re-measure DEFAULT_LUM if the default image changes.
 const DEFAULT_LUM = 0.23
+
+// Like the fonts, read and decode the photo while the first render runs. A store that can't be read shows the default photo too.
+const wallpaperReady = loadWallpaper()
+  .catch(() => undefined)
+  .then((w) => (w ? photo(URL.createObjectURL(w.blob), w.lum) : photo(defaultWallpaperUrl, DEFAULT_LUM)))
 
 // ?grid=1 alignment overlay. The NODE_ENV check is replaced at build time, so production bundles drop it entirely.
 const GridOverlay =
@@ -43,7 +48,7 @@ const GridOverlay =
 export default function NewTab() {
   const [settings, setSettings, { isLoading: settingsLoading }] = useSettings()
   const [shortcuts, setShortcuts, { isLoading: shortcutsLoading, setRenderValue: showShortcuts }] = useShortcuts()
-  const [wallpaper, setWallpaper] = useState<{ img: HTMLImageElement; lum: number }>()
+  const [wallpaper, setWallpaper] = useState<Awaited<typeof wallpaperReady>>()
   const wallRef = useRef<HTMLDivElement>(null)
   const [panelOpen, setPanelOpen] = useState(false)
   const [editing, setEditing] = useState<Shortcut | "new" | null>(null)
@@ -51,10 +56,7 @@ export default function NewTab() {
 
   useEffect(() => {
     fontsReady.then(() => setFontsLoaded(true))
-    // A store that can't be read shows the default photo too.
-    loadWallpaper()
-      .catch(() => undefined)
-      .then(async (w) => (w ? show(URL.createObjectURL(w.blob), w.lum) : show(defaultWallpaperUrl, DEFAULT_LUM)))
+    wallpaperReady.then(setWallpaper)
   }, [])
 
   // Before paint, so the photo is in place on the same frame the clock appears.
@@ -66,17 +68,18 @@ export default function NewTab() {
   const ready = fontsLoaded && !settingsLoading && !shortcutsLoading && wallpaper !== undefined
 
   async function show(src: string, lum: number) {
-    const img = await decoded(src)
+    const next = await photo(src, lum)
     setWallpaper((old) => {
       if (old) URL.revokeObjectURL(old.img.src) // no-op for the bundled file's URL
-      return { img, lum }
+      return next
     })
   }
 
   async function changeWallpaper(file: File) {
-    const lum = await luminance(file)
-    await saveWallpaper({ blob: file, lum })
-    await show(URL.createObjectURL(file), lum)
+    const blob = await fitToScreen(file)
+    const lum = await luminance(blob)
+    await saveWallpaper({ blob, lum })
+    await show(URL.createObjectURL(blob), lum)
   }
 
   async function resetWallpaper() {
