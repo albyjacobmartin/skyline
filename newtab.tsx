@@ -4,7 +4,7 @@ import "@fontsource/instrument-sans/400.css"
 import "@fontsource/instrument-sans/500.css"
 import "./style.css"
 
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
@@ -15,6 +15,19 @@ import { loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
 // Tab icon: Chrome's default favicon. (Asking for chrome://newtab/'s icon returns this extension's own icon.)
 document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: defaultFaviconUrl() }))
 
+// Chrome fetches a font only once visible text uses it, and the page starts hidden, so request them now.
+const fontsReady = Promise.all(
+  ["500 1em Newsreader", "italic 500 1em Newsreader", "400 1em 'Instrument Sans'", "500 1em 'Instrument Sans'"].map((f) => document.fonts.load(f))
+).catch(() => {})
+
+// The page shows this same decoded element: a CSS background or a new <img> with the same URL decodes again, after the page appears.
+async function decoded(blob: Blob) {
+  const img = new Image()
+  img.src = URL.createObjectURL(blob)
+  await img.decode().catch(() => {}) // an image that won't decode still lets the page show
+  return img
+}
+
 // ?grid=1 alignment overlay. The NODE_ENV check is replaced at build time, so production bundles drop it entirely.
 const GridOverlay =
   process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("grid")
@@ -24,22 +37,34 @@ const GridOverlay =
 export default function NewTab() {
   const [settings, setSettings, { isLoading: settingsLoading }] = useSettings()
   const [shortcuts, setShortcuts, { isLoading: shortcutsLoading }] = useShortcuts()
-  const [wallpaper, setWallpaper] = useState<{ url: string; lum: number } | null>()
+  const [wallpaper, setWallpaper] = useState<{ img: HTMLImageElement; lum: number } | null>()
+  const wallRef = useRef<HTMLDivElement>(null)
   const [panelOpen, setPanelOpen] = useState(false)
   const [editing, setEditing] = useState<Shortcut | "new" | null>(null)
+  const [fontsLoaded, setFontsLoaded] = useState(false)
 
   useEffect(() => {
+    fontsReady.then(() => setFontsLoaded(true))
     loadWallpaper()
-      .then((w) => setWallpaper(w ? { url: URL.createObjectURL(w.blob), lum: w.lum } : null))
+      .then(async (w) => setWallpaper(w ? { img: await decoded(w.blob), lum: w.lum } : null))
       .catch(() => setWallpaper(null))
   }, [])
+
+  // Before paint, so the photo is in place on the same frame the clock appears.
+  useLayoutEffect(() => {
+    if (wallpaper) wallRef.current?.replaceChildren(wallpaper.img)
+  }, [wallpaper])
+
+  // Clock, shortcuts and wallpaper appear together, once fonts, settings and the decoded photo are all ready.
+  const ready = fontsLoaded && !settingsLoading && !shortcutsLoading && wallpaper !== undefined
 
   async function changeWallpaper(file: File) {
     const lum = await luminance(file)
     await saveWallpaper({ blob: file, lum })
+    const img = await decoded(file)
     setWallpaper((old) => {
-      if (old) URL.revokeObjectURL(old.url)
-      return { url: URL.createObjectURL(file), lum }
+      if (old) URL.revokeObjectURL(old.img.src)
+      return { img, lum }
     })
   }
 
@@ -49,15 +74,13 @@ export default function NewTab() {
   return (
     <div className="app" style={vars}>
       <div
+        ref={wallRef}
         className="wallpaper"
-        data-ready={wallpaper !== undefined}
-        style={{
-          backgroundImage: wallpaper ? `url(${wallpaper.url})` : undefined,
-          filter: `blur(${settings.blur * 0.2}px) brightness(${1 - settings.dim / 100})`
-        }}
+        data-ready={ready}
+        style={{ filter: `blur(${settings.blur * 0.2}px) brightness(${1 - settings.dim / 100})` }}
       />
       <div className="veil" />
-      <main className="stack" hidden={settingsLoading || shortcutsLoading}>
+      <main className="stack" hidden={!ready}>
         <Clock settings={settings} />
         <Shortcuts
           shortcuts={shortcuts}
@@ -74,7 +97,7 @@ export default function NewTab() {
         <CustomizePanel
           settings={settings}
           onChange={(patch) => setSettings((s) => ({ ...s!, ...patch }))}
-          wallpaperUrl={wallpaper?.url}
+          wallpaperUrl={wallpaper?.img.src}
           onWallpaper={changeWallpaper}
           onClose={() => setPanelOpen(false)}
         />

@@ -190,7 +190,7 @@ export default async function (h) {
   await sleep(800)
   const tintAfter = Number(await ev(`return document.querySelector('.app').style.getPropertyValue('--tint')`))
   check("bright photo raises the tint", tintAfter > 0.55, `tint ${tintBefore} -> ${tintAfter.toFixed(3)}`)
-  check("wallpaper shows the photo and preview updates", await ev(`return document.querySelector('.wallpaper').style.backgroundImage.startsWith('url("blob:') && document.querySelector('.preview').style.backgroundImage.startsWith('url("blob:')`))
+  check("wallpaper shows the photo and preview updates", await ev(`return !!document.querySelector('.wallpaper img')?.src.startsWith('blob:') && document.querySelector('.preview').style.backgroundImage.startsWith('url("blob:')`))
   await shot("07-snow-panel")
   await contrast("panel heading 60% (white photo, default dim)", "#sec-clock", 0.6)
   await contrast("panel label 100% (white photo)", ".row label", 1)
@@ -212,7 +212,7 @@ export default async function (h) {
   await ev(`await chrome.storage.local.set({ settings: JSON.stringify({}) })`)
 
   await open()
-  check("wallpaper survives reload", await ev(`return document.querySelector('.wallpaper').style.backgroundImage.startsWith('url("blob:')`))
+  check("wallpaper survives reload", await ev(`return !!document.querySelector('.wallpaper img')?.src.startsWith('blob:')`))
 
   // ---------- empty state ----------
   await ev(`await chrome.storage.local.set({ shortcuts: JSON.stringify([]) })`)
