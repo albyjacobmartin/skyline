@@ -60,7 +60,7 @@ A shortcut shows a generic globe icon until you have visited the site at least o
 
 ## Credits
 
-- Default wallpaper photo (`assets/default-wallpaper.jpg`): _photographer name and link go here_
+- Default wallpaper (`assets/default-wallpaper.jpg`): [Breathtaking skyline of Kuala Lumpur at dusk](https://www.pexels.com/photo/breathtaking-skyline-of-kuala-lumpur-at-dusk-35059637/) by [Mohammed Alim](https://www.pexels.com/@apyfz/) on Pexels, used under the [Pexels License](https://www.pexels.com/license/)
 - Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL Open Font License), via Fontsource
 
 ## License
