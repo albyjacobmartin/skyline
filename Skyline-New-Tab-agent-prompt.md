@@ -30,7 +30,7 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 
 **Reference in Figma** (file key `203zdgawgsMG8ZyIttRaWO`, page "V1"), if you have the Figma MCP:
 - `6:427` main new tab (chosen design)
-- `9:7` customize panel open
+- `9:7` customize panel open (original drawer; superseded by `24:2`, "Customize panel redesign")
 - `9:75` add-shortcut dialog
 - `9:143` shortcut hover state with menu
 - `10:30` the three customize-button options (we chose **1, Quiet circle**)
@@ -42,7 +42,7 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 
 - Text: `#fff` at 100 / 80 / 60%. Hairline borders: white at 18%.
 - Fonts: Fraunces (variable, with optical sizing) for the time, panel/dialog titles (weight 300) and tile letters (400). Instrument Sans for the date, tile labels and all controls. Both bundled; no CDN.
-- **Accent is white, no hue.** Used only for: a toggle that is on (white track, dark knob `#14171f`), slider fill and thumb, focus ring (2px white, 2px offset), the selected segment (white at 94% with dark text), the primary Save button.
+- **Accent is white, no hue.** Used only for: a toggle that is on (white track, dark knob), slider fill and thumb, focus ring (2px white, 2px offset; white at 70% inside the panel), the selected segment (white at 96% with dark text `#10172A`), the primary Save button and "Change image".
 - Danger `#FFA3A3` for "Remove" and the invalid-URL state only.
 - **Glass surfaces are transparent, not a fixed colour.** Panel, dialog, menu, tiles and the customize button all use: `backdrop-filter: blur(40px) saturate(140%)` (blur 24px for tiles, 20px for the button), a dark tint `rgba(0,0,0,var(--tint))`, a 1px hairline border, and a soft shadow on floating surfaces.
 - **Adaptive tint.** When a wallpaper is set, downscale to 16x16, compute average luminance 0 to 1, store it with the image. `--tint = 0.25 + 0.35 * lum`. Tiles and the button use `tint * 1.1`, hover `tint * 1.6`. Also drive a soft dark radial "veil" behind the clock and shortcut row: `0.12 + 0.5 * lum`. The bundled default photo's luminance is measured once: `lum = 0.23`. This is what keeps white text readable on bright photos.
