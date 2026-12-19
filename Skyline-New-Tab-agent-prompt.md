@@ -87,6 +87,7 @@ Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add
 - Normalize the URL: prepend `https://` if there is no scheme; require a hostname containing a dot. Invalid shows the error "Enter a web address, like notion.so" in the danger colour, with the field border in danger, and nothing is saved.
 - Empty name falls back to the hostname without `www.`.
 - Edit pre-fills the dialog; the stored id is kept.
+- Reorder by dragging a tile (pointer events, no library): under 4px of movement is still a click; after a drag the link does not open. The dragged tile lifts (scale 1.06) and follows the pointer, the others slide aside in 180ms (no slide with reduced motion). Drop saves the order; Escape or a drop outside the row cancels. The add tile stays last. Alt+Left/Right moves the focused tile and keeps focus.
 
 ### Wallpaper behaviour
 

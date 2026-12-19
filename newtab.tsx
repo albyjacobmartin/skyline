@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSP
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
+import { useReorder } from "~components/useReorder"
 import { defaultFaviconUrl, faviconUrl, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { clearWallpaper, loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
@@ -41,7 +42,7 @@ const GridOverlay =
 
 export default function NewTab() {
   const [settings, setSettings, { isLoading: settingsLoading }] = useSettings()
-  const [shortcuts, setShortcuts, { isLoading: shortcutsLoading }] = useShortcuts()
+  const [shortcuts, setShortcuts, { isLoading: shortcutsLoading, setRenderValue: showShortcuts }] = useShortcuts()
   const [wallpaper, setWallpaper] = useState<{ img: HTMLImageElement; lum: number }>()
   const wallRef = useRef<HTMLDivElement>(null)
   const [panelOpen, setPanelOpen] = useState(false)
@@ -103,6 +104,10 @@ export default function NewTab() {
           onAdd={() => setEditing("new")}
           onEdit={setEditing}
           onRemove={(id) => setShortcuts((list = []) => list.filter((s) => s.id !== id))}
+          onReorder={(list) => {
+            showShortcuts(list) // show the new order now; the setter only re-renders after the write
+            setShortcuts(list)
+          }}
         />
       </main>
       <button className="customize glass" aria-label="Customize" onClick={() => setPanelOpen(true)}>
@@ -192,17 +197,38 @@ function Shortcuts(props: {
   onAdd: () => void
   onEdit: (s: Shortcut) => void
   onRemove: (id: string) => void
+  onReorder: (list: Shortcut[]) => void
 }) {
   const { settings } = props
+  const listRef = useRef<HTMLUListElement>(null)
+  const byId = new Map(props.shortcuts.map((s) => [s.id, s]))
+  const reorder = useReorder(
+    listRef,
+    props.shortcuts.map((s) => s.id),
+    (ids) => props.onReorder(ids.map((id) => byId.get(id)!))
+  )
   return (
     <ul
+      ref={listRef}
       className="shortcuts"
       data-shape={settings.shape}
       data-labels={settings.labels}
+      data-dragging={reorder.dragging !== undefined || undefined}
       style={{ "--tile": `${settings.tileSize}px` } as CSSProperties}>
-      {props.shortcuts.map((s) => (
-        <ShortcutItem key={s.id} shortcut={s} onEdit={() => props.onEdit(s)} onRemove={() => props.onRemove(s.id)} />
-      ))}
+      {reorder.order.map((id) => {
+        const s = byId.get(id)!
+        return (
+          <ShortcutItem
+            key={id}
+            shortcut={s}
+            drag={reorder.bind(id)}
+            dragging={reorder.dragging === id}
+            onEdit={() => props.onEdit(s)}
+            onRemove={() => props.onRemove(id)}
+          />
+        )
+      })}
+      {/* The add tile stays last and is never a drag target. */}
       <li className="item">
         <button className="tile-link" onClick={props.onAdd} onPointerMove={track}>
           <span className="tile">
@@ -223,7 +249,14 @@ function track(e: React.PointerEvent<HTMLElement>) {
   tile.style.setProperty("--my", `${e.clientY - r.top}px`)
 }
 
-function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEdit: () => void; onRemove: () => void }) {
+function ShortcutItem(props: {
+  shortcut: Shortcut
+  drag: ReturnType<ReturnType<typeof useReorder>["bind"]>
+  dragging: boolean
+  onEdit: () => void
+  onRemove: () => void
+}) {
+  const { shortcut, drag, onEdit, onRemove } = props
   const logo = useLogo(shortcut.url)
   const [menuOpen, setMenuOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -254,8 +287,12 @@ function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEd
   }
 
   return (
-    <li className="item" data-menu={menuOpen}>
-      <a className="tile-link" href={shortcut.url} onPointerMove={track}>
+    <li className="item" data-id={shortcut.id} data-menu={menuOpen} data-dragging={props.dragging}>
+      <a
+        className="tile-link"
+        href={shortcut.url}
+        {...drag}
+        onPointerMove={track}>
         <span className="tile" style={logo.state === "ready" && logo.glow ? ({ "--glow": logo.glow } as CSSProperties) : undefined}>
           {logo.state === "letter" ? (
             <span className="letter" aria-hidden="true">{shortcut.name.charAt(0).toUpperCase()}</span>

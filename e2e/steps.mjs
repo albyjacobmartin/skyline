@@ -4,9 +4,10 @@ import path from "node:path"
 
 export default async function (h) {
   const { open, ev, shot, size, click, clickSel, hover, send, check, sleep, center, storage, requests, errors, outDir } = h
-  const key = async (k, keyCode, text) => {
-    await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k, windowsVirtualKeyCode: keyCode, text })
-    await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: keyCode })
+  const key = async (k, keyCode, text, alt = false) => {
+    const modifiers = alt ? 1 : 0
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k, windowsVirtualKeyCode: keyCode, text, modifiers })
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: keyCode, modifiers })
     await sleep(250)
   }
   const Esc = () => key("Escape", 27)
@@ -272,6 +273,81 @@ export default async function (h) {
     await shot(`10-size-${w}`)
   }
   await size(1920, 1080)
+
+  // ---------- reorder ----------
+  const ids = async () => JSON.parse((await storage()).shortcuts).map((s) => s.name)
+  const setShortcuts = async (n) => {
+    const list = Array.from({ length: n }, (_, i) => ({ id: `r${i}`, name: `S${i}`, url: `https://s${i}.example/` }))
+    await ev(`await chrome.storage.local.set({ shortcuts: JSON.stringify(${JSON.stringify(list)}) })`)
+    await open()
+    // Record clicks that reach the page, and stop them navigating away.
+    await ev(`window.__clicks = []; document.addEventListener('click', (e) => { if (e.target.closest('.tile-link')) { window.__clicks.push(e.defaultPrevented); e.preventDefault() } })`)
+  }
+  const centre = (n) => center(`.shortcuts > li:nth-child(${n}) .tile`)
+  const dragTo = async ([x0, y0], [x1, y1], { release = true } = {}) => {
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x0, y: y0 })
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: x0, y: y0, button: "left", clickCount: 1 })
+    for (let i = 1; i <= 12; i++) {
+      await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x0 + ((x1 - x0) * i) / 12, y: y0 + ((y1 - y0) * i) / 12, button: "left", buttons: 1 })
+      await sleep(25)
+    }
+    if (release) await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: x1, y: y1, button: "left", clickCount: 1 })
+    await sleep(400)
+  }
+
+  await setShortcuts(8)
+  const [cx, cy] = await centre(2)
+  await dragTo([cx, cy], [cx + 2, cy + 1]) // under the 4px threshold: a click
+  check("a press with tiny movement still clicks through", JSON.stringify(await ev(`return window.__clicks`)) === "[false]")
+  await dragTo(await centre(3), await centre(1))
+  check("drag moves a tile and saves the order", (await ids()).join() === "S2,S0,S1,S3,S4,S5,S6,S7", (await ids()).join())
+  check("a drag does not open the link", JSON.stringify(await ev(`return window.__clicks`)) === "[false,true]")
+  check("the page does not scroll while dragging", (await ev(`return scrollY`)) === 0)
+  await open()
+  check("new order survives a reload", (await names()).slice(0, 3).join() === "S2,S0,S1")
+  await dragTo(await centre(1), await centre(9)) // dropped on the add tile: lands just before it
+  check("the add tile stays last", (await names()).at(-1) === "Add shortcut" && (await ids()).at(-1) === "S2", (await ids()).join())
+  await dragTo(await centre(1), await centre(4), { release: false })
+  check("tiles lift while dragging, with the menu button hidden", (await ev(`return getComputedStyle(document.querySelector('.item[data-dragging=true] .tile')).transform`)).startsWith("matrix(1.06") && (await ev(`return getComputedStyle(document.querySelector('.item[data-dragging=true] .more')).opacity`)) === "0")
+  await Esc()
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 0, y: 0, button: "left", clickCount: 1 })
+  await sleep(300)
+  check("Escape cancels a drag", (await ids()).join() === "S0,S1,S3,S4,S5,S6,S7,S2" && (await names()).slice(0, 2).join() === "S0,S1")
+  const [ox, oy] = await centre(1)
+  await dragTo([ox, oy], [ox + 300, oy + 400])
+  check("dropping outside the row cancels", (await ids())[0] === "S0" && (await names())[0] === "S0")
+  await ev(`document.querySelector('.shortcuts > li:nth-child(1) .tile-link').focus()`)
+  await key("ArrowRight", 39, undefined, true)
+  check("Alt+Right moves the focused tile and keeps focus", (await ids()).slice(0, 2).join() === "S1,S0" && (await ev(`return document.activeElement.closest('li').dataset.id`)) === "r0")
+  await key("ArrowLeft", 37, undefined, true)
+  check("Alt+Left moves it back", (await ids()).slice(0, 2).join() === "S0,S1")
+
+  const [mx, my] = await centre(2)
+  await hover(mx, my)
+  await sleep(500)
+  const orderBefore = (await ids()).join()
+  await dragTo(await center(".shortcuts > li:nth-child(2) .more"), await centre(5))
+  check("dragging from the menu button does not reorder", (await ids()).join() === orderBefore && !(await ev(`return !!document.querySelector('.menu')`)))
+
+  await setShortcuts(3)
+  await ev(`const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: JSON.stringify({ ...JSON.parse(settings), shape: 'circle', labels: true }) })`)
+  await open()
+  await dragTo(await centre(3), await centre(1))
+  check("reorder works with 3 shortcuts, circle tiles and labels on", (await ids()).join() === "S2,S0,S1")
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] })
+  await dragTo(await centre(1), await centre(3), { release: false })
+  check("reduced motion: tiles move without the slide", (await ev(`return [...document.querySelectorAll('.shortcuts > li[data-id]')].every(l => getComputedStyle(l).transitionDuration === '0s')`)))
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: (await centre(3))[0], y: (await centre(3))[1], button: "left", clickCount: 1 })
+  await send("Emulation.setEmulatedMedia", { features: [] })
+  await sleep(300)
+  await ev(`const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: JSON.stringify({ ...JSON.parse(settings), shape: 'rounded', labels: false }) })`)
+
+  await setShortcuts(12)
+  const rows = await ev(`return new Set([...document.querySelectorAll('.shortcuts > li')].map(l => Math.round(l.getBoundingClientRect().top))).size`)
+  await dragTo(await centre(1), await centre(11))
+  check(`reorder across wrapped rows (${rows} rows, 12 shortcuts)`, rows > 1 && (await ids()).join() === "S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S0,S11", (await ids()).join())
+  await ev(`await chrome.storage.local.remove('shortcuts')`)
+  await open()
 
   // ---------- network ----------
   const external = requests.filter((u) => !/^(chrome-extension|chrome|data|blob|about):/.test(u))

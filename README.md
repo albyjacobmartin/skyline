@@ -7,11 +7,11 @@ Everything stays on your device. The page makes no network requests and collects
 ## Features
 
 - Clock and date that follow your locale, in 24-hour or 12-hour format, with optional seconds
-- Shortcuts with real site icons from Chrome's favicon cache. You can add, edit and remove them.
+- Shortcuts with real site icons from Chrome's favicon cache. You can add, edit and remove them, and reorder them by dragging (or Alt+Left/Right on a focused tile).
 - A customize panel (the round button, bottom right) that applies every change immediately:
-  - Clock: time format, show seconds, show date
-  - Shortcuts: show labels, tile shape (circle or rounded)
-  - Background: your own image, dim, blur
+  - Clock: time format, weight, size, show seconds, show date, date size
+  - Shortcuts: show labels, tile shape (circle or rounded), tile size
+  - Background: your own image (or back to the default), dim, blur
 - Glass surfaces adjust to how bright your wallpaper is, so the text stays readable on light photos
 
 ## Install (load unpacked)
