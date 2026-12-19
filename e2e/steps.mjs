@@ -1,0 +1,266 @@
+import fs from "node:fs"
+import http from "node:http"
+import path from "node:path"
+
+export default async function (h) {
+  const { open, ev, shot, size, click, clickSel, hover, send, check, sleep, center, storage, requests, outDir } = h
+  const key = async (k, keyCode, text) => {
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k, windowsVirtualKeyCode: keyCode, text })
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: keyCode })
+    await sleep(250)
+  }
+  const Esc = () => key("Escape", 27)
+  const Enter = () => key("Enter", 13, "\r")
+  const Tab = () => key("Tab", 9)
+  const Right = () => key("ArrowRight", 39)
+  const type = async (t) => { await send("Input.insertText", { text: t }); await sleep(100) }
+  const active = () => ev(`const a = document.activeElement; return (a.getAttribute('aria-label') || a.textContent || a.tagName).trim()`)
+  const names = () => ev(`return [...document.querySelectorAll('.shortcuts .label')].map(e => e.textContent)`)
+  const dialogOpen = (sel) => ev(`return !!document.querySelector(${JSON.stringify(sel)})?.open`)
+
+  // Contrast: sample the rendered background next to a text element, composite white at alpha over it.
+  const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  const L = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  const contrast = async (label, sel, alpha, dx = 0, dy = 0) => {
+    const { data } = await send("Page.captureScreenshot", { format: "png" })
+    const px = await ev(`
+      const el = document.querySelector(${JSON.stringify(sel)}); const r = el.getBoundingClientRect();
+      const img = new Image(); img.src = 'data:image/png;base64,${data}'; await img.decode();
+      const c = new OffscreenCanvas(img.width, img.height).getContext('2d'); c.drawImage(img, 0, 0);
+      // darkest-to-brightest background around the text box (outside it), take the brightest = worst case
+      const pts = [[r.left - 6 + ${dx}, r.top + r.height/2 + ${dy}], [r.right + 6 + ${dx}, r.top + r.height/2 + ${dy}], [r.left + r.width/2, r.top - 4], [r.left + r.width/2, r.bottom + 4]];
+      return pts.map(([x, y]) => [...c.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3));`)
+    const bg = px.reduce((a, b) => (L(b) > L(a) ? b : a))
+    const fg = bg.map((c) => 255 * alpha + c * (1 - alpha))
+    const ratio = (L(fg) + 0.05) / (L(bg) + 0.05)
+    check(`contrast ${label}: ${ratio.toFixed(2)}:1`, ratio >= 4.5, `bg rgb(${bg.join(",")})`)
+    return ratio
+  }
+
+  // ---------- first run ----------
+  await open()
+  let st = await storage()
+  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
+  check("first run has 6 default shortcuts", JSON.parse(st.shortcuts).length === 6, (await names()).join(", "))
+  check("nothing rendered in top-right corner", await ev(`return document.elementsFromPoint(innerWidth - 40, 40).every(e => e.matches('html,body,#__plasmo,.app,.wallpaper,.veil,.stack'))`))
+
+  // Pitfall 3: an old install with fewer keys gets new defaults merged in
+  await ev(`await chrome.storage.local.set({ settings: JSON.stringify({ hour12: true }) })`)
+  await open()
+  st = JSON.parse((await storage()).settings)
+  check("stored settings merge over defaults", st.hour12 === true && st.dim === 20 && st.shape === "rounded")
+  await ev(`await chrome.storage.local.set({ settings: JSON.stringify({}) })`)
+  await open()
+
+  // ---------- hover + menu ----------
+  const [tx, ty] = await center(".item:nth-child(3) .tile")
+  await hover(tx, ty)
+  await sleep(300)
+  check("hover shows the more button", (await ev(`return getComputedStyle(document.querySelector('.item:nth-child(3) .more')).opacity`)) === "1")
+  check("hover lifts the tile 2px", (await ev(`return getComputedStyle(document.querySelector('.item:nth-child(3) .tile')).transform`)).includes("-2"))
+  await shot("02-hover")
+  await clickSel(".item:nth-child(3) .more")
+  check("menu opens with first item focused", (await active()) === "Edit shortcut")
+  await shot("03-menu")
+  await Esc()
+  check("Escape closes menu and refocuses the more button", !(await ev(`return !!document.querySelector('.menu')`)) && (await active()).startsWith("More options for Google Drive"))
+  await clickSel(".item:nth-child(3) .more")
+  await click(200, 900)
+  check("outside click closes menu", !(await ev(`return !!document.querySelector('.menu')`)))
+
+  // keyboard: focus link then tab to more button shows it
+  await ev(`document.querySelector('.item:nth-child(2) .tile-link').focus()`)
+  await Tab()
+  check("keyboard focus reveals the more button", (await active()).startsWith("More options for Gmail") && (await ev(`return getComputedStyle(document.activeElement).opacity`)) === "1")
+
+  // ---------- edit ----------
+  const figmaId = JSON.parse((await storage()).shortcuts)[2].id
+  await clickSel(".item:nth-child(3) .more")
+  await Enter() // activates focused "Edit shortcut"
+  check("edit dialog opens prefilled", (await ev(`return [document.querySelector('#dialog-title').textContent, ...[...document.querySelectorAll('.dialog input')].map(i => i.value)].join('|')`)) === "Edit shortcut|Google Drive|https://drive.google.com/drive/my-drive")
+  check("Name field has focus", (await ev(`return document.activeElement.placeholder`)) === "Notion")
+  await ev(`document.activeElement.select()`)
+  await type("Drive")
+  await Enter()
+  let list = JSON.parse((await storage()).shortcuts)
+  check("edit keeps the id and saves the name", list[2].id === figmaId && list[2].name === "Drive" && !(await dialogOpen(".dialog")))
+  check("focus returns to the page after the dialog", (await active()) !== "BODY")
+
+  // ---------- add: invalid, then valid ----------
+  await clickSel(".item:last-child .tile-link")
+  check("add dialog opens with title", (await ev(`return document.querySelector('#dialog-title').textContent`)) === "Add shortcut")
+  await type("Bad")
+  await Tab()
+  await type("notion")
+  await Enter()
+  const err = await ev(`const i = document.querySelectorAll('.dialog input')[1]; return [i.getAttribute('aria-invalid'), document.getElementById(i.getAttribute('aria-describedby')).textContent, getComputedStyle(i).borderColor]`)
+  check("invalid URL shows the error", err[0] === "true" && err[1] === "Enter a web address, like notion.so" && err[2] === "rgb(255, 163, 163)", err.join(" | "))
+  check("invalid URL saves nothing", JSON.parse((await storage()).shortcuts).length === 6 && (await dialogOpen(".dialog")))
+  await shot("04-dialog-invalid")
+  await type(".so")
+  await Enter()
+  list = JSON.parse((await storage()).shortcuts)
+  check("valid URL is normalized and saved", list.at(-1).url === "https://notion.so/" && list.at(-1).name === "Bad")
+
+  await clickSel(".item:last-child .tile-link")
+  await Tab()
+  await type("www.wikipedia.org")
+  await Enter()
+  list = JSON.parse((await storage()).shortcuts)
+  check("empty name falls back to hostname without www", list.at(-1).name === "wikipedia.org")
+
+  await clickSel(".item:last-child .tile-link")
+  await type("Nope")
+  await Esc()
+  check("Escape cancels the dialog", !(await dialogOpen(".dialog")) && JSON.parse((await storage()).shortcuts).length === 8)
+
+  // ---------- remove ----------
+  for (const n of [8, 7]) {
+    await clickSel(`.item:nth-child(${n}) .more`)
+    await clickSel(".menu .danger")
+  }
+  check("remove deletes shortcuts", (await names()).join() === "YouTube,Gmail,Drive,Calendar,GitHub,LinkedIn,Add shortcut")
+
+  // ---------- panel ----------
+  await clickSel(".customize")
+  check("customize opens the panel", await dialogOpen(".panel"))
+  check("panel first focus is inside it", await ev(`return document.querySelector('.panel').contains(document.activeElement)`))
+  await shot("05-panel")
+  const label = (t) => `[...document.querySelectorAll('.panel label, .panel button')].find(e => e.textContent.trim() === ${JSON.stringify(t)})`
+  const clickText = async (t) => click(...(await ev(`const r = ${label(t)}.getBoundingClientRect(); return [r.x + r.width/2, r.y + r.height/2]`)))
+  await clickText("12-hour")
+  check("12-hour shows no AM/PM", await ev(`const t = document.querySelector('.time').textContent; return !/[AP]M/i.test(t) && /^\\d{1,2}:\\d{2}$/.test(t.trim())`), await ev(`return document.querySelector('.time').textContent`))
+  await clickText("Show seconds")
+  check("seconds toggle (via its label) shows seconds", (await ev(`return document.querySelector('.time').textContent.replace(/[^0-9]/g, '').length`)) >= 5)
+  check("switch exposes role and aria-checked", await ev(`return document.querySelectorAll('.panel [role=switch][aria-checked=true]').length === 3`))
+  await clickText("Show date")
+  check("show date off hides the date", !(await ev(`return !!document.querySelector('.date')`)))
+  await clickText("Show labels")
+  check("labels off hides labels visually, keeps link names", await ev(`const l = document.querySelector('.shortcuts .label'); return l.getBoundingClientRect().width <= 1 && document.querySelector('.tile-link').textContent.includes('YouTube')`))
+  await clickText("Circle")
+  const halfTile = await ev(`return document.querySelector('.tile').getBoundingClientRect().width / 2 + 'px'`)
+  check("circle shape", (await ev(`return getComputedStyle(document.querySelector('.tile')).borderRadius`)) === halfTile)
+  await ev(`document.querySelector('[role=radiogroup] [aria-checked=true]').focus()`)
+  await key("ArrowLeft", 37)
+  check("arrow keys move a radiogroup selection", JSON.parse((await storage()).settings).hour12 === false)
+  await ev(`document.querySelector('.panel input[type=range]').focus()`)
+  for (let i = 0; i < 5; i++) await Right()
+  const s1 = JSON.parse((await storage()).settings)
+  check("dim slider applies live and persists", s1.dim === 25 && (await ev(`return document.querySelector('.wallpaper').style.filter`)).includes("brightness(0.75)"))
+  await ev(`document.querySelectorAll('.panel input[type=range]')[1].focus()`)
+  for (let i = 0; i < 10; i++) await Right()
+  check("blur slider applies live", (await ev(`return document.querySelector('.wallpaper').style.filter`)).includes("blur(2px)"))
+  await shot("06-panel-changed")
+  await Esc()
+  check("Escape closes the panel", !(await dialogOpen(".panel")))
+  await clickSel(".customize")
+  await click(300, 600)
+  check("scrim click closes the panel", !(await dialogOpen(".panel")))
+
+  // ---------- persistence across reload ----------
+  await open()
+  const s2 = JSON.parse((await storage()).settings)
+  check("settings survive reload", s2.seconds && !s2.showDate && !s2.labels && s2.shape === "circle" && s2.dim === 25 && s2.blur === 10)
+  check("settings render after reload", await ev(`return !document.querySelector('.date') && getComputedStyle(document.querySelector('.tile')).borderRadius === ${JSON.stringify(halfTile)}`))
+
+  // ---------- reset ----------
+  await clickSel(".customize")
+  await clickText("Reset to defaults")
+  const s3 = JSON.parse((await storage()).settings)
+  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: false, seconds: false, showDate: true, labels: true, shape: "rounded", dim: 20, blur: 0 }))
+  check("reset keeps shortcuts", JSON.parse((await storage()).shortcuts)[2].name === "Drive")
+
+  // ---------- contrast on default gradient (panel open) ----------
+  await contrast("panel heading 60% (gradient)", "#sec-clock", 0.6)
+  await contrast("panel note 60% (gradient)", ".note", 0.6)
+  await Esc()
+
+  // ---------- wallpaper ----------
+  // Test files: a near-white "photo" (worst case for contrast) and a file that isn't an image.
+  const snow = await ev(`const c = new OffscreenCanvas(1600, 900), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 900);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e6ebf0'); x.fillStyle = g; x.fillRect(0, 0, 1600, 900);
+    return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer())]`)
+  fs.writeFileSync(path.join(outDir, "snow.jpg"), Buffer.from(snow))
+  fs.writeFileSync(path.join(outDir, "notimage.png"), "not an image")
+  const tintBefore = await ev(`return document.querySelector('.app').style.getPropertyValue('--tint')`)
+  await clickSel(".customize")
+  const { root } = await send("DOM.getDocument")
+  const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: ".panel input[type=file]" })
+  await send("DOM.setFileInputFiles", { nodeId, files: [path.join(outDir, "snow.jpg")] })
+  await sleep(800)
+  const tintAfter = Number(await ev(`return document.querySelector('.app').style.getPropertyValue('--tint')`))
+  check("bright photo raises the tint", tintAfter > 0.55, `tint ${tintBefore} -> ${tintAfter.toFixed(3)}`)
+  check("wallpaper shows the photo and preview updates", await ev(`return !!document.querySelector('.wallpaper img')?.src.startsWith('blob:') && document.querySelector('.preview').style.backgroundImage.startsWith('url("blob:')`))
+  await shot("07-snow-panel")
+  await contrast("panel heading 60% (white photo, default dim)", "#sec-clock", 0.6)
+  await contrast("panel label 100% (white photo)", ".row label", 1)
+  await contrast("panel note 60% (white photo)", ".note", 0.6)
+  await send("DOM.setFileInputFiles", { nodeId, files: [path.join(outDir, "notimage.png")] })
+  await sleep(800)
+  check("undecodable file keeps the wallpaper", Number(await ev(`return document.querySelector('.app').style.getPropertyValue('--tint')`)) === tintAfter)
+  await Esc()
+  await shot("08-snow-main")
+  await contrast("tile label 90% on white photo (no glass)", ".item:nth-child(1) .label", 0.9)
+  await contrast("date 80% on white photo (veil only)", ".date", 0.8)
+
+  // dim 0 worst case
+  await ev(`await chrome.storage.local.set({ settings: JSON.stringify({ dim: 0 }) })`)
+  await open()
+  await clickSel(".customize")
+  await contrast("panel heading 60% (white photo, dim 0)", "#sec-clock", 0.6)
+  await Esc()
+  await ev(`await chrome.storage.local.set({ settings: JSON.stringify({}) })`)
+
+  await open()
+  check("wallpaper survives reload", await ev(`return !!document.querySelector('.wallpaper img')?.src.startsWith('blob:')`))
+
+  // ---------- empty state ----------
+  await ev(`await chrome.storage.local.set({ shortcuts: JSON.stringify([]) })`)
+  await open()
+  check("empty state shows only Add shortcut", (await names()).join() === "Add shortcut")
+  await shot("09-empty")
+  await ev(`await chrome.storage.local.remove('shortcuts')`)
+
+  // ---------- reduced motion ----------
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] })
+  await open()
+  check("reduced motion disables transitions", (await ev(`return getComputedStyle(document.querySelector('.tile')).transitionDuration`)) === "0s")
+  await send("Emulation.setEmulatedMedia", { features: [] })
+  check("no transition: all anywhere", !(await ev(`return [...document.styleSheets].flatMap(s => [...s.cssRules]).some(r => /transition:\\s*all/.test(r.cssText))`)))
+
+  // ---------- sizes ----------
+  for (const [w, hgt] of [[1280, 800], [2560, 1440], [700, 900], [420, 860]]) {
+    await size(w, hgt)
+    await sleep(400)
+    const m = await ev(`return { overflow: document.documentElement.scrollWidth > innerWidth, rows: new Set([...document.querySelectorAll('.item')].map(i => Math.round(i.getBoundingClientRect().top))).size }`)
+    check(`layout holds at ${w}px`, !m.overflow, `${m.rows} row(s)`)
+    await shot(`10-size-${w}`)
+  }
+  await size(1920, 1080)
+
+  // ---------- network ----------
+  const external = requests.filter((u) => !/^(chrome-extension|chrome|data|blob|about):/.test(u))
+  check("page makes no network requests", external.length === 0, external.slice(0, 5).join(" "))
+
+  // ---------- logo cache: two shortcuts on one site ----------
+  // A local site whose pages have an icon; visiting them puts the icon in Chrome's favicon store.
+  const ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="32" fill="#f26a1b"/></svg>`
+  const server = http.createServer((req, res) => {
+    if (req.url === "/icon.svg") return res.writeHead(200, { "content-type": "image/svg+xml" }).end(ICON)
+    if (req.url === "/favicon.ico") return res.writeHead(404).end()
+    res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><title>site</title><link rel="icon" href="/icon.svg">`)
+  })
+  await new Promise((r) => server.listen(8765, "127.0.0.1", r))
+  const pages = ["http://site.localhost:8765/a", "http://site.localhost:8765/b"]
+  for (const url of pages) { await send("Page.navigate", { url }); await sleep(1500) }
+  server.close()
+  await open()
+  await ev(`await chrome.storage.local.remove('iconCache'); await chrome.storage.local.set({ shortcuts: JSON.stringify(${JSON.stringify(pages.map((url, i) => ({ id: `site-${i}`, name: `Site ${i}`, url })))}) })`)
+  await open()
+  await sleep(1500)
+  const cache = (await storage()).iconCache
+  check("each page on one site gets its own cached logo", pages.every((u) => cache?.entries?.[u]?.src), Object.keys(cache?.entries ?? {}).join(" "))
+  await open()
+  check("cached logos show on the next open", (await ev(`return document.querySelectorAll('.tile img.logo').length`)) === 2)
+  await ev(`await chrome.storage.local.remove('shortcuts')`)
+}
