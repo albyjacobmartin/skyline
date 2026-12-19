@@ -117,3 +117,6 @@ Search bar, weather, todo/notes, themes beyond what is listed, sync across devic
 ## How to work
 
 Commit in small steps along the plan above. After each step, say what you verified (not only what you wrote). If a decision here conflicts with what you find in the code or tooling, stop and tell me instead of improvising.
+
+
+THE END !
