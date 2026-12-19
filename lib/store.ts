@@ -7,6 +7,7 @@ export type Settings = {
   hour12: boolean
   clockWeight: "thin" | "regular"
   clockSize: number // percent of the largest size, 30 to 100
+  dateSize: number // same scale as clockSize, set separately
   seconds: boolean
   showDate: boolean
   labels: boolean
@@ -19,6 +20,7 @@ export const DEFAULTS: Settings = {
   hour12: true,
   clockWeight: "thin",
   clockSize: 70,
+  dateSize: 70,
   seconds: false,
   showDate: true,
   labels: false,

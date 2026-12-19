@@ -40,7 +40,7 @@ export default async function (h) {
   // ---------- first run ----------
   await open()
   let st = await storage()
-  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "clockSize", "clockWeight", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
+  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "clockSize", "clockWeight", "dateSize", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
   check("first run has 6 default shortcuts", JSON.parse(st.shortcuts).length === 6, (await names()).join(", "))
   check("nothing rendered in top-right corner", await ev(`return document.elementsFromPoint(innerWidth - 40, 40).every(e => e.matches('html,body,#__plasmo,.app,.wallpaper,.wallpaper img,.veil,.stack'))`))
   check("first run shows the bundled wallpaper", await ev(`const i = document.querySelector('.wallpaper img'); return i.src.startsWith('chrome-extension://') && i.complete && i.naturalWidth === 1920`))
@@ -139,6 +139,14 @@ export default async function (h) {
   await clickText("Show seconds")
   check("seconds toggle (via its label) shows seconds", (await ev(`return document.querySelector('.time').textContent.replace(/[^0-9]/g, '').length`)) >= 5)
   check("switch exposes role and aria-checked", await ev(`return document.querySelectorAll('.panel [role=switch][aria-checked=true]').length === 2`))
+  const range = (name) => `[...document.querySelectorAll('.panel .slider')].find(s => s.textContent.includes('${name}')).querySelector('input')`
+  const timeBefore = await ev(`return parseFloat(getComputedStyle(document.querySelector('.time')).fontSize)`)
+  const dateBefore = await ev(`return parseFloat(getComputedStyle(document.querySelector('.date')).fontSize)`)
+  await ev(`${range("Date size")}.focus()`)
+  for (let i = 0; i < 20; i++) await key("ArrowRight", 39)
+  const dateAfter = await ev(`return parseFloat(getComputedStyle(document.querySelector('.date')).fontSize)`)
+  const timeNow = await ev(`return parseFloat(getComputedStyle(document.querySelector('.time')).fontSize)`)
+  check("date size slider grows only the date", JSON.parse((await storage()).settings).dateSize === 90 && Math.abs(dateAfter / dateBefore - 90 / 70) < 0.01 && timeNow === timeBefore, `${dateBefore} -> ${dateAfter}`)
   await clickText("Show date")
   check("show date off hides the date", !(await ev(`return !!document.querySelector('.date')`)))
   check("labels off (default) hides labels visually, keeps link names", await ev(`const l = document.querySelector('.shortcuts .label'); return l.getBoundingClientRect().width <= 1 && document.querySelector('.tile-link').textContent.includes('YouTube')`))
@@ -150,7 +158,6 @@ export default async function (h) {
   await ev(`document.querySelector('[role=radiogroup] [aria-checked=true]').focus()`)
   await key("ArrowLeft", 37)
   check("arrow keys move a radiogroup selection", JSON.parse((await storage()).settings).hour12 === false)
-  const range = (name) => `[...document.querySelectorAll('.panel .slider')].find(s => s.textContent.includes('${name}')).querySelector('input')`
   const before = await ev(`return parseFloat(getComputedStyle(document.querySelector('.time')).fontSize)`)
   await ev(`${range("Clock size")}.focus()`)
   for (let i = 0; i < 10; i++) await key("ArrowLeft", 37)
@@ -180,7 +187,7 @@ export default async function (h) {
   await clickSel(".customize")
   await clickText("Reset to defaults")
   const s3 = JSON.parse((await storage()).settings)
-  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, clockWeight: "thin", clockSize: 70, seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
+  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, clockWeight: "thin", clockSize: 70, dateSize: 70, seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
   check("reset keeps shortcuts", JSON.parse((await storage()).shortcuts)[2].name === "Drive")
 
   // ---------- contrast on the default photo (panel open) ----------

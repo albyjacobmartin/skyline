@@ -45,6 +45,7 @@ export function CustomizePanel(props: {
           <Slider label="Clock size" min={30} value={s.clockSize} onChange={(clockSize) => onChange({ clockSize })} />
           <Toggle label="Show seconds" checked={s.seconds} onChange={(seconds) => onChange({ seconds })} />
           <Toggle label="Show date" checked={s.showDate} onChange={(showDate) => onChange({ showDate })} />
+          {s.showDate && <Slider label="Date size" min={30} value={s.dateSize} onChange={(dateSize) => onChange({ dateSize })} />}
         </section>
 
         <section aria-labelledby="sec-shortcuts">

@@ -99,11 +99,12 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   padding: 10vh 24px 120px;
 }
 
-/* Set here, not on :root, so they pick up --clock-scale (the Clock size slider) from .app. */
+/* Set here, not on :root, so they pick up --clock-scale and --date-scale (the size sliders) from .app. */
 .stack {
-  /* At 100%: about 23% of the width, capped by the height so short windows never overflow. */
-  --time-size: calc(min(clamp(6rem, 23vw, 22rem), 41vh) * var(--clock-scale, 1));
-  --date-size: max(15px, calc(var(--time-size) * 0.12));
+  /* Full size: about 23% of the width, capped by the height so short windows never overflow. */
+  --full-size: min(clamp(6rem, 23vw, 22rem), 41vh);
+  --time-size: calc(var(--full-size) * var(--clock-scale, 1));
+  --date-size: max(15px, calc(var(--full-size) * 0.12 * var(--date-scale, 1)));
 }
 
 .time {

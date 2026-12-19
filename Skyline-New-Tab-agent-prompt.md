@@ -51,7 +51,7 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 - Wallpaper full-bleed, `cover`. Filters: `blur(blur * 0.2 px) brightness(1 - dim/100)`.
 - Content stack centered horizontally, starting about 10vh from the top. This is the band where Google's logo and search bar used to be, and it keeps the skyline landmarks (towers) visible below.
 - **Time:** Fraunces weight 100 (Thin, or 400 with "Clock weight: Regular"), `min(clamp(6rem, 23vw, 22rem), 41vh)` times the Clock size setting, letter-spacing -2%, line-height 1, white, `text-shadow: 0 4px 28px rgba(0,0,0,.4)`. Each digit sits in a fixed-width slot (the bundled Fraunces has no tabular figures) so nothing shifts each second; the colon is lifted to the figures' middle. 12-hour by default with no AM/PM shown, 24-hour optional. Seconds optional. Use `Intl.DateTimeFormat(...).formatToParts`.
-- **Date:** Instrument Sans 400, 12% of the time size (min 15px), letter-spacing +4%, white at 92%, same shadow. Always "Saturday, 19 December" (day before month, English names). The gap from the digits' baseline to the date's capitals is 0.18 of the time size.
+- **Date:** Instrument Sans 400, 12% of the full time size times the Date size setting (min 15px), letter-spacing +4%, white at 92%, same shadow. Always "Saturday, 19 December" (day before month, English names). The gap from the digits' baseline to the date's capitals is 0.18 of the time size.
 - **Shortcuts row:** 44px under the date, centered, wrapping, max-width about 1160px. Each item is 104px wide, 14px gap: a 64px icon tile (radius 22px "Rounded", or 50% "Circle"), then the label in Instrument Sans Medium 15px at 90% white, 10px below. Tile: glass with 1px hairline. The icon is the site favicon at 32px. Labels are optional.
 - The last item in the row is always **"+ Add shortcut"** (plus glyph, same tile style).
 - **Shortcut hover/focus (C4):** tile lifts 2px and gets the stronger tint; a 26px round "more" (three dots) button appears at the icon's top-right (also visible on keyboard focus). It opens a menu: "Edit shortcut", "Remove" (danger colour). Menu is glass, 204px wide, closes on outside click and Escape, first item focused on open. Only the primary pointer gets hover motion (`@media (hover: hover)`).
@@ -68,6 +68,7 @@ Right-side drawer: 448px wide, radius 28, top about 96px, right 24px, glass. A l
   - Clock size slider, 30% to 100% of the full size (default 70%)
   - Show seconds: toggle (off by default)
   - Show date: toggle (on)
+  - Date size slider, 30% to 100%, separate from the clock (default 70%; shown while the date is on)
 - **Shortcuts**
   - Show labels: toggle (off)
   - Tile shape: segmented "Circle" / "Rounded" (Rounded default)
