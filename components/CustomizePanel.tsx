@@ -1,8 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
-import { DEFAULTS, type Settings, type Shortcut } from "~lib/store"
+import { DEFAULTS, type Settings } from "~lib/store"
 
-import { PlusIcon, Tile } from "./Tile"
 import { useModal } from "./useModal"
 
 const TABS = ["Clock", "Shortcuts", "Background"] as const
@@ -11,11 +10,9 @@ let lastTab: Tab = "Clock" // the panel reopens on the last-used tab while the p
 
 const CLOSE_MS = 140 // the close animation in style.css
 const PREVIEW_W = 336 // background preview width, to scale the blur to it
-const PREVIEW_TILE_MAX = 54 // five tiles with 12px gaps fill the 320px inside the preview group
 
 export function CustomizePanel(props: {
   settings: Settings
-  shortcuts: Shortcut[]
   onChange: (patch: Partial<Settings>) => void
   wallpaperUrl?: string
   onWallpaper: (file: File) => Promise<void>
@@ -126,27 +123,6 @@ export function CustomizePanel(props: {
 
           {tab === "Shortcuts" && (
             <>
-              <div className="group tile-preview-group" aria-hidden="true">
-                <span className="caption">Preview</span>
-                <ul
-                  className="tile-preview"
-                  data-shape={s.shape}
-                  data-labels={s.labels}
-                  style={{ "--tile": `${Math.min(s.tileSize, PREVIEW_TILE_MAX)}px` } as CSSProperties}>
-                  {props.shortcuts.slice(0, 4).map((sc) => (
-                    <li key={sc.id}>
-                      <Tile shortcut={sc} />
-                      <span className="label">{sc.name}</span>
-                    </li>
-                  ))}
-                  <li>
-                    <span className="tile">
-                      <PlusIcon />
-                    </span>
-                    <span className="label">Add shortcut</span>
-                  </li>
-                </ul>
-              </div>
               <div className="group rows">
                 <Toggle label="Show labels" checked={s.labels} onChange={(labels) => onChange({ labels })} />
                 <Segmented label="Tile shape" value={s.shape} options={[["circle", "Circle"], ["rounded", "Rounded"]]} onChange={(shape) => onChange({ shape })} />

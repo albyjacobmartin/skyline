@@ -197,8 +197,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   transform: scale(calc(0.8 + var(--on) * 0.2));
 }
 /* On .shortcuts, where the Tile size slider sets --tile, so the radius follows it. */
-.shortcuts, .tile-preview { --r-tile: calc(var(--tile) * 0.34375); } /* 22px on a 64px tile */
-.shortcuts[data-shape="circle"], .tile-preview[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
+.shortcuts { --r-tile: calc(var(--tile) * 0.34375); } /* 22px on a 64px tile */
+.shortcuts[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
 .tile img { display: block; }
 .tile > svg { width: calc(var(--tile) / 3); height: calc(var(--tile) / 3); } /* the "+" icon: 16px at 48px */
 /* The balanced logo PNG covers the whole tile (border box), so it is drawn already centred. */
@@ -533,14 +533,6 @@ input[type="range"]::-webkit-slider-thumb {
   background: #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
-
-/* Shortcuts tab: the real tiles, live. */
-.tile-preview-group { height: 124px; padding: 12px 16px 0; }
-.caption { display: block; font-size: 12px; line-height: 14px; color: rgba(255, 255, 255, 0.58); }
-.tile-preview { list-style: none; margin: 10px 0 0; padding: 0; display: flex; gap: 12px; pointer-events: none; }
-.tile-preview li { display: flex; flex-direction: column; align-items: center; width: var(--tile); }
-.tile-preview .label { max-width: calc(var(--tile) + 10px); margin-top: 6px; font-size: 12px; }
-.tile-preview[data-labels="false"] .label { display: none; }
 
 /* Background tab: the photo with Dim and Blur applied, and a clock for scale. */
 .media { padding: 8px; }

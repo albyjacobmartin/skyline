@@ -8,7 +8,7 @@ Everything stays on your device. The page makes no network requests and collects
 
 - A clock in 12-hour (no AM/PM) or 24-hour format, with optional seconds, and the date written day first ("Saturday, 19 December")
 - Shortcuts with real site icons from Chrome's favicon cache, resized so logos of different shapes look the same size. Hovering a tile lifts it with a soft light in the logo's own colour. You can add, edit and remove shortcuts, and reorder them by dragging (or Alt+Left/Right on a focused tile).
-- A customize panel (the round button, bottom right) with Clock, Shortcuts and Background tabs, live previews, and every change applied immediately:
+- A customize panel (the round button, bottom right) with Clock, Shortcuts and Background tabs, a photo preview, and every change applied immediately:
   - Clock: time format, weight, size, show seconds, show date, date size
   - Shortcuts: show labels, tile shape (circle or rounded), tile size
   - Background: your own image (or back to the default), dim, blur

@@ -126,7 +126,6 @@ export default function NewTab() {
       {panelOpen && (
         <CustomizePanel
           settings={settings}
-          shortcuts={shortcuts ?? []}
           onChange={(patch) => setSettings((s) => ({ ...s!, ...patch }))}
           wallpaperUrl={wallpaper?.img.src}
           // Only a picked photo lives at a blob: URL; the bundled one is a file in the extension.

@@ -137,7 +137,7 @@ export default async function (h) {
   // Keyboard: arrows, Home and End move between tabs; focus follows.
   await ev(`document.querySelector('[role=tab][aria-selected=true]').focus()`)
   await Right()
-  check("ArrowRight selects the next tab", (await active()) === "Shortcuts" && (await ev(`return !!document.querySelector('.tile-preview')`)))
+  check("ArrowRight selects the next tab", (await active()) === "Shortcuts" && (await ev(`return [...document.querySelectorAll('.panel label')].some(l => l.textContent === 'Show labels')`)))
   await key("End", 35)
   check("End selects the last tab", (await active()) === "Background")
   await key("Home", 36)
@@ -168,7 +168,9 @@ export default async function (h) {
   check("date size slider grows only the date", JSON.parse((await storage()).settings).dateSize === 90 && Math.abs(dateAfter / dateBefore - 90 / 70) < 0.01 && timeNow === timeBefore, `${dateBefore} -> ${dateAfter}`)
   await clickText("Show date")
   check("show date off hides the date", !(await ev(`return !!document.querySelector('.date')`)))
-  check("Date size dims and turns off with the date", await ev(`const i = ${range("Date size")}; return i.disabled && i.getAttribute('aria-disabled') === 'true' && getComputedStyle(i.closest('.slider')).opacity === '0.4'`))
+  await sleep(200) // let the 180ms fade finish
+  const dateRow = await ev(`const i = ${range("Date size")}; return { disabled: i.disabled, aria: i.getAttribute('aria-disabled'), opacity: getComputedStyle(i.closest('.slider')).opacity }`)
+  check("Date size dims and turns off with the date", dateRow.disabled && dateRow.aria === 'true' && Math.abs(dateRow.opacity - 0.4) < 0.01, JSON.stringify(dateRow))
   check("arrow keys move a radiogroup selection", await (async () => {
     await ev(`document.querySelector('[role=radiogroup] [aria-checked=true]').focus()`)
     await key("ArrowLeft", 37)
@@ -182,19 +184,17 @@ export default async function (h) {
 
   await clickText("Shortcuts")
   check("Shortcuts tab fits at 1440x810", await fits())
-  check("preview shows four shortcuts and the add tile", (await ev(`return document.querySelectorAll('.tile-preview .tile').length`)) === 5)
   await shot("05-panel-shortcuts")
   check("labels off (default) hides labels visually, keeps link names", await ev(`const l = document.querySelector('.shortcuts .label'); return l.getBoundingClientRect().width <= 1 && document.querySelector('.tile-link').textContent.includes('YouTube')`))
   await clickText("Show labels")
-  check("labels toggle shows labels, in the preview too", await ev(`return document.querySelector('.shortcuts .label').getBoundingClientRect().width > 1 && document.querySelector('.tile-preview .label').getBoundingClientRect().width > 1`))
+  check("labels toggle shows labels", await ev(`return document.querySelector('.shortcuts .label').getBoundingClientRect().width > 1`))
   await clickText("Circle")
   const halfTile = await ev(`return document.querySelector('.tile').getBoundingClientRect().width / 2 + 'px'`)
-  check("circle shape, in the preview too", (await ev(`return getComputedStyle(document.querySelector('.tile')).borderRadius`)) === halfTile && (await ev(`const t = document.querySelector('.tile-preview .tile'); return getComputedStyle(t).borderRadius === t.getBoundingClientRect().width / 2 + 'px'`)))
+  check("circle shape", (await ev(`return getComputedStyle(document.querySelector('.tile')).borderRadius`)) === halfTile)
   await ev(`${range("Tile size")}.focus()`)
   for (let i = 0; i < 8; i++) await key("ArrowRight", 39)
   const tile = await ev(`const t = document.querySelector('.tile'); return [t.getBoundingClientRect().width, getComputedStyle(t).borderRadius]`)
   check("tile size slider resizes tiles and their corners", JSON.parse((await storage()).settings).tileSize === 56 && tile[0] === 56 && tile[1] === "28px", tile.join(" "))
-  check("preview tiles follow the size, capped to fit five", (await ev(`return document.querySelector('.tile-preview .tile').getBoundingClientRect().width`)) === 54)
 
   await clickText("Background")
   await shot("05-panel-background")
