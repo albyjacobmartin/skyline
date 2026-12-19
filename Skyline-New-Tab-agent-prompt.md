@@ -12,8 +12,9 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 - Plain CSS in one stylesheet with CSS variables for tokens. No Tailwind, no UI library.
 - Storage: `@plasmohq/storage` + `useStorage` on `chrome.storage.local` for settings and shortcuts. The wallpaper goes in **IndexedDB** (Blob), because chrome.storage is too small for photos.
 - Permissions: `storage`, `favicon`, `unlimitedStorage`. No host permissions.
-- Shortcut icons come from Chrome's favicon cache: `chrome.runtime.getURL("/_favicon/") + "?pageUrl=" + encodeURIComponent(url) + "&size=64"`. If the image errors, fall back to a tile showing the site's first letter.
-- Fonts bundled locally (works offline): `@fontsource/newsreader` (500, 500-italic) and `@fontsource/instrument-sans` (400, 500). No Google Fonts links.
+- Shortcut icons come from Chrome's favicon cache: `chrome.runtime.getURL("/_favicon/") + "?pageUrl=" + encodeURIComponent(url) + "&size=64"`. Each icon is balanced once (rescaled and recentred so logos of different shapes carry equal weight, dark colourful logos on a light plate, dark mono logos turned white) and cached as a PNG in `chrome.storage.local` under `iconCache`, keyed by page URL; entries of removed or edited shortcuts are dropped. If Chrome has no icon (it returns its globe), fall back to a tile showing the site's first letter.
+- The page looks like Chrome's own: tab title "New Tab" and Chrome's default favicon.
+- Fonts bundled locally (works offline): `@fontsource-variable/fraunces` (opsz axis) and `@fontsource/instrument-sans` (400, 500). No Google Fonts links. The page stays hidden until the fonts, settings and decoded wallpaper are ready, so everything appears on one frame.
 - Keep dependencies minimal. Do not add a dependency for a few lines of code.
 
 ### Known pitfalls (already hit once)
@@ -44,7 +45,7 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 - **Accent is white, no hue.** Used only for: a toggle that is on (white track, dark knob `#14171f`), slider fill and thumb, focus ring (2px white, 2px offset), the selected segment (white at 94% with dark text), the primary Save button.
 - Danger `#FFA3A3` for "Remove" and the invalid-URL state only.
 - **Glass surfaces are transparent, not a fixed colour.** Panel, dialog, menu, tiles and the customize button all use: `backdrop-filter: blur(40px) saturate(140%)` (blur 24px for tiles, 20px for the button), a dark tint `rgba(0,0,0,var(--tint))`, a 1px hairline border, and a soft shadow on floating surfaces.
-- **Adaptive tint.** When a wallpaper is set, downscale to 16x16, compute average luminance 0 to 1, store it with the image. `--tint = 0.25 + 0.35 * lum`. Tiles and the button use `tint * 1.1`, hover `tint * 1.6`. Also drive a soft dark radial "veil" behind the clock: `0.12 + 0.3 * lum`. Without a wallpaper assume `lum = 0.15`. This is what keeps white text readable on bright photos.
+- **Adaptive tint.** When a wallpaper is set, downscale to 16x16, compute average luminance 0 to 1, store it with the image. `--tint = 0.25 + 0.35 * lum`. Tiles and the button use `tint * 1.1`, hover `tint * 1.6`. Also drive a soft dark radial "veil" behind the clock and shortcut row: `0.12 + 0.5 * lum`. The bundled default photo's luminance is measured once: `lum = 0.23`. This is what keeps white text readable on bright photos.
 
 ### Main screen (1920x1080 reference, scale with clamp/vw)
 
@@ -52,11 +53,11 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 - Content stack centered horizontally, starting about 10vh from the top. This is the band where Google's logo and search bar used to be, and it keeps the skyline landmarks (towers) visible below.
 - **Time:** Fraunces weight 100 (Thin, or 400 with "Clock weight: Regular"), `min(clamp(6rem, 23vw, 22rem), 41vh)` times the Clock size setting, letter-spacing -2%, line-height 1, white, `text-shadow: 0 4px 28px rgba(0,0,0,.4)`. Each digit sits in a fixed-width slot (the bundled Fraunces has no tabular figures) so nothing shifts each second; the colon is lifted to the figures' middle. 12-hour by default with no AM/PM shown, 24-hour optional. Seconds optional. Use `Intl.DateTimeFormat(...).formatToParts`.
 - **Date:** Instrument Sans 400, 12% of the full time size times the Date size setting (min 15px), letter-spacing +4%, white at 92%, same shadow. Always "Saturday, 19 December" (day before month, English names). The gap from the digits' baseline to the date's capitals is 0.18 of the time size.
-- **Shortcuts row:** 44px under the date, centered, wrapping, max-width about 1160px. Each item is 104px wide, 14px gap: a 64px icon tile (radius 22px "Rounded", or 50% "Circle"), then the label in Instrument Sans Medium 15px at 90% white, 10px below. Tile: glass with 1px hairline. The icon is the site favicon at 32px. Labels are optional.
+- **Shortcuts row:** 44px under the date, centered, wrapping, max-width about 1160px. Each item is 104px wide, 14px gap: an icon tile of the Tile size setting (48px default; radius 0.34375 of the tile "Rounded", or 50% "Circle"), then the label in Instrument Sans Medium 15px at 90% white, 10px below. Tile: glass with 1px hairline. The icon is the balanced logo, scaled with the tile. Labels are optional (off by default).
 - The last item in the row is always **"+ Add shortcut"** (plus glyph, same tile style).
-- **Shortcut hover/focus (C4):** tile lifts 2px and gets the stronger tint; a 26px round "more" (three dots) button appears at the icon's top-right (also visible on keyboard focus). It opens a menu: "Edit shortcut", "Remove" (danger colour). Menu is glass, 204px wide, closes on outside click and Escape, first item focused on open. Only the primary pointer gets hover motion (`@media (hover: hover)`).
+- **Shortcut hover/focus (C4):** tile lifts 2px and gets the stronger tint, with a shimmer that follows the pointer and a glow in the logo's main colour (400ms ease-in-out); a 24px round "more" (three dots) button appears on the tile's top-right corner curve (also visible on keyboard focus). It opens a menu: "Edit shortcut", "Remove" (danger colour). Menu is glass, 204px wide, closes on outside click and Escape, first item focused on open. Only the primary pointer gets hover motion (`@media (hover: hover)`).
 - **Customize button ("Quiet circle"):** 48px circle, fixed bottom-right (32px margins), glass, sliders icon (22px, white). Opens the panel. **Do not render anything in the top-right corner** (Chrome's apps grid and avatar cannot live in an extension). No search bar, no Google logo, no Gmail/Images links.
-- Default shortcuts on first run: Gmail, YouTube, Figma, Notion, Claude, Spotify (real URLs). Shortcuts open in the same tab.
+- Default shortcuts on first run: YouTube, Gmail, Google Drive, Calendar, GitHub, LinkedIn (real URLs). Shortcuts open in the same tab.
 
 ### Customize panel (C2)
 
@@ -74,7 +75,7 @@ Right-side drawer: 448px wide, radius 28, top about 96px, right 24px, glass. A l
   - Tile shape: segmented "Circle" / "Rounded" (Rounded default)
   - Tile size slider, 32px to 64px (default 48px); the logo, letter, corner radius, glow and menu button scale with it
 - **Background**
-  - 392x132 preview of the current image with a "Change image" pill (opens a file picker, `image/*`)
+  - 392x132 preview of the current image with a "Change image" pill (opens a file picker, `image/*`), and a "Use default" pill while the user's own photo is showing
   - Dim slider (default 20%)
   - Blur slider (default 0%)
 - **Footer:** "Reset to defaults" (text button; resets settings but keeps the wallpaper and shortcuts) and a muted note "Saved on this device".
@@ -99,8 +100,8 @@ Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add
 
 - Empty state: with every shortcut removed, only "+ Add shortcut" shows; it must still look intentional.
 - All controls are real `button` / `input` / `a` elements with visible focus rings, `role="switch"` + `aria-checked` on toggles, `radiogroup` for segmented controls, `dialog` roles with labels, `aria-invalid` + described-by on the URL field, and labels on icon-only buttons.
-- Respect `prefers-reduced-motion` (disable transitions and animations). Motion is minimal: 150ms ease-out hover/toggle transitions, a 200ms fade/rise on panel and dialog open. No decorative or looping animation. Never use `transition: all`.
-- Text contrast on glass must stay at least 4.5:1 on both the default gradient and a very bright photo (test with a white/snowy image).
+- Respect `prefers-reduced-motion` (disable transitions and animations). Motion is minimal: 150ms ease-out toggle transitions, 400ms for the tile hover (lift, shimmer, glow), 180ms for reorder slides, a 200ms fade/rise on panel and dialog open. No decorative or looping animation. Never use `transition: all`.
+- Text contrast on glass must stay at least 4.5:1 on both the default photo and a very bright photo (test with a white/snowy image).
 - Layout must hold from 1280px to 2560px wide, and not break at narrow widths (the shortcut row wraps).
 
 ## Plan of work
@@ -117,12 +118,13 @@ Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add
 - `npm run build` succeeds with no errors; `tsc --noEmit` is clean.
 - Loaded unpacked, opening a new tab shows the design above; every setting in the panel works and survives closing and reopening the browser.
 - Real favicons appear for the default shortcuts (verify in a real Chrome, not a stubbed page).
+- `npm test` (unit tests) and `npm run e2e` (browser checks on the production build, in `e2e/`) pass.
 - Add, edit, remove and reset all work. An invalid URL is rejected with the message above.
 - No network requests are made by the page (check the Network tab), and no permissions beyond the three listed.
 
 ## Out of scope for v1
 
-Search bar, weather, todo/notes, themes beyond what is listed, sync across devices, Web Store packaging, drag-to-reorder shortcuts, a settings page outside the panel. Do not add them. If you think one is needed, say so and wait.
+Search bar, weather, todo/notes, themes beyond what is listed, sync across devices, Web Store packaging, a settings page outside the panel. Do not add them. If you think one is needed, say so and wait.
 
 ## How to work
 

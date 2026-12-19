@@ -6,8 +6,8 @@ Everything stays on your device. The page makes no network requests and collects
 
 ## Features
 
-- Clock and date that follow your locale, in 24-hour or 12-hour format, with optional seconds
-- Shortcuts with real site icons from Chrome's favicon cache. You can add, edit and remove them, and reorder them by dragging (or Alt+Left/Right on a focused tile).
+- A clock in 12-hour (no AM/PM) or 24-hour format, with optional seconds, and the date written day first ("Saturday, 19 December")
+- Shortcuts with real site icons from Chrome's favicon cache, resized so logos of different shapes look the same size. Hovering a tile lifts it with a soft light in the logo's own colour. You can add, edit and remove shortcuts, and reorder them by dragging (or Alt+Left/Right on a focused tile).
 - A customize panel (the round button, bottom right) that applies every change immediately:
   - Clock: time format, weight, size, show seconds, show date, date size
   - Shortcuts: show labels, tile shape (circle or rounded), tile size
@@ -34,7 +34,7 @@ npm run build
 npm run dev        # watch build into build/chrome-mv3-dev, load that folder unpacked
 npm run build      # production build into build/chrome-mv3-prod
 npm run typecheck  # tsc --noEmit
-npm test           # URL and logo-balance tests (Node's built-in runner)
+npm test           # URL, logo-balance, reorder and photo-size tests (Node's built-in runner)
 npm run e2e        # browser checks on the production build (needs Chromium: see e2e/run.mjs)
 ```
 
@@ -46,7 +46,7 @@ Built with [Plasmo](https://www.plasmo.com/), React 18 and TypeScript. Styles ar
 
 | Permission | Why |
 | --- | --- |
-| `storage` | Saves your settings and shortcuts in `chrome.storage.local` |
+| `storage` | Saves your settings, shortcuts and their prepared logos in `chrome.storage.local` |
 | `favicon` | Shows shortcut icons from Chrome's own favicon cache, so no request goes to the sites |
 | `unlimitedStorage` | Lets a large wallpaper photo be stored in IndexedDB |
 
@@ -54,7 +54,7 @@ The extension has no host permissions and cannot read the pages you visit.
 
 ## Privacy
 
-Nothing leaves your device. Settings and shortcuts live in Chrome's local extension storage. Your wallpaper lives in the extension's IndexedDB; a photo larger than your screen is stored shrunk to the screen's size, so new tabs open faster. Pick it again if you move to a sharper screen. Nothing syncs across devices. Fonts are bundled with the extension, so the page loads no web fonts.
+Nothing leaves your device. Settings, shortcuts and the prepared shortcut logos live in Chrome's local extension storage; a logo is deleted when you remove its shortcut. Your wallpaper lives in the extension's IndexedDB; a photo larger than your screen is stored shrunk to the screen's size, so new tabs open faster. Pick it again if you move to a sharper screen. Nothing syncs across devices. Fonts are bundled with the extension, so the page loads no web fonts.
 
 A shortcut shows a generic globe icon until you have visited the site at least once in Chrome. The icon comes from Chrome's cache, not from the site.
 
