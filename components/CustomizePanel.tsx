@@ -57,6 +57,7 @@ export function CustomizePanel(props: {
             options={[["circle", "Circle"], ["rounded", "Rounded"]]}
             onChange={(shape) => onChange({ shape })}
           />
+          <Slider label="Tile size" min={32} max={64} unit="px" value={s.tileSize} onChange={(tileSize) => onChange({ tileSize })} />
         </section>
 
         <section aria-labelledby="sec-bg">
@@ -156,21 +157,25 @@ function Segmented<T extends string | boolean>(props: {
   )
 }
 
-function Slider({ label, value, min = 0, onChange }: { label: string; value: number; min?: number; onChange: (v: number) => void }) {
+function Slider(props: { label: string; value: number; min?: number; max?: number; unit?: string; onChange: (v: number) => void }) {
+  const { label, value, min = 0, max = 100, unit = "%", onChange } = props
   const id = useId()
   return (
     <div className="slider">
       <div className="slider-head">
         <label htmlFor={id}>{label}</label>
-        <output htmlFor={id}>{value}%</output>
+        <output htmlFor={id}>
+          {value}
+          {unit}
+        </output>
       </div>
       <input
         id={id}
         type="range"
         min={min}
-        max={100}
+        max={max}
         value={value}
-        style={{ "--p": `${((value - min) / (100 - min)) * 100}%` } as React.CSSProperties}
+        style={{ "--p": `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </div>

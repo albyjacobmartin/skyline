@@ -72,6 +72,7 @@ Right-side drawer: 448px wide, radius 28, top about 96px, right 24px, glass. A l
 - **Shortcuts**
   - Show labels: toggle (off)
   - Tile shape: segmented "Circle" / "Rounded" (Rounded default)
+  - Tile size slider, 32px to 64px (default 48px); the logo, letter, corner radius, glow and menu button scale with it
 - **Background**
   - 392x132 preview of the current image with a "Change image" pill (opens a file picker, `image/*`)
   - Dim slider (default 20%)

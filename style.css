@@ -22,8 +22,7 @@
   --r-2xl: 28px;
   --r-full: 999px;
 
-  --tile: 48px;
-  --r-tile: calc(var(--tile) * 0.34375); /* 22px on the original 64px tile */
+  --tile: 48px; /* overridden on .shortcuts by the Tile size slider */
   --r-panel: var(--r-2xl);
   --panel-pad: 24px;
   --close-size: 32px;
@@ -207,8 +206,11 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   filter: blur(calc(var(--tile) * 0.08)); /* no hard pill edge at this size */
   transform: scale(calc(0.8 + var(--on) * 0.2));
 }
+/* On .shortcuts, where the Tile size slider sets --tile, so the radius follows it. */
+.shortcuts { --r-tile: calc(var(--tile) * 0.34375); } /* 22px on a 64px tile */
 .shortcuts[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
 .tile img { display: block; }
+.tile > svg { width: calc(var(--tile) / 3); height: calc(var(--tile) / 3); } /* the "+" icon: 16px at 48px */
 /* The balanced logo PNG covers the whole tile (border box), so it is drawn already centred. */
 .tile .logo { position: absolute; inset: -1px; width: var(--tile); height: var(--tile); }
 /* Light plate for dark, colourful logos; concentric with the tile corner for either shape. */

@@ -40,7 +40,7 @@ export default async function (h) {
   // ---------- first run ----------
   await open()
   let st = await storage()
-  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "clockSize", "clockWeight", "dateSize", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
+  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "clockSize", "clockWeight", "dateSize", "dim", "hour12", "labels", "seconds", "shape", "showDate", "tileSize"]))
   check("first run has 6 default shortcuts", JSON.parse(st.shortcuts).length === 6, (await names()).join(", "))
   check("nothing rendered in top-right corner", await ev(`return document.elementsFromPoint(innerWidth - 40, 40).every(e => e.matches('html,body,#__plasmo,.app,.wallpaper,.wallpaper img,.veil,.stack'))`))
   check("first run shows the bundled wallpaper", await ev(`const i = document.querySelector('.wallpaper img'); return i.src.startsWith('chrome-extension://') && i.complete && i.naturalWidth === 1920`))
@@ -163,6 +163,10 @@ export default async function (h) {
   for (let i = 0; i < 10; i++) await key("ArrowLeft", 37)
   const after = await ev(`return parseFloat(getComputedStyle(document.querySelector('.time')).fontSize)`)
   check("clock size slider shrinks the clock", JSON.parse((await storage()).settings).clockSize === 60 && Math.abs(after / before - 60 / 70) < 0.01, `${before} -> ${after}`)
+  await ev(`${range("Tile size")}.focus()`)
+  for (let i = 0; i < 8; i++) await key("ArrowRight", 39)
+  const tile = await ev(`const t = document.querySelector('.tile'); return [t.getBoundingClientRect().width, getComputedStyle(t).borderRadius]`)
+  check("tile size slider resizes tiles and their corners", JSON.parse((await storage()).settings).tileSize === 56 && tile[0] === 56 && tile[1] === "28px", tile.join(" "))
   await ev(`${range("Dim")}.focus()`)
   for (let i = 0; i < 5; i++) await Right()
   const s1 = JSON.parse((await storage()).settings)
@@ -181,13 +185,13 @@ export default async function (h) {
   await open()
   const s2 = JSON.parse((await storage()).settings)
   check("settings survive reload", s2.seconds && !s2.showDate && s2.labels && s2.shape === "circle" && s2.dim === 25 && s2.blur === 10)
-  check("settings render after reload", await ev(`return !document.querySelector('.date') && getComputedStyle(document.querySelector('.tile')).borderRadius === ${JSON.stringify(halfTile)}`))
+  check("settings render after reload", await ev(`return !document.querySelector('.date') && getComputedStyle(document.querySelector('.tile')).borderRadius === '28px'`)) // circle at the 56px tile set above
 
   // ---------- reset ----------
   await clickSel(".customize")
   await clickText("Reset to defaults")
   const s3 = JSON.parse((await storage()).settings)
-  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, clockWeight: "thin", clockSize: 70, dateSize: 70, seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
+  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, clockWeight: "thin", clockSize: 70, dateSize: 70, seconds: false, showDate: true, labels: false, shape: "rounded", tileSize: 48, dim: 20, blur: 0 }))
   check("reset keeps shortcuts", JSON.parse((await storage()).shortcuts)[2].name === "Drive")
 
   // ---------- contrast on the default photo (panel open) ----------

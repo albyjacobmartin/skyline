@@ -195,7 +195,11 @@ function Shortcuts(props: {
 }) {
   const { settings } = props
   return (
-    <ul className="shortcuts" data-shape={settings.shape} data-labels={settings.labels}>
+    <ul
+      className="shortcuts"
+      data-shape={settings.shape}
+      data-labels={settings.labels}
+      style={{ "--tile": `${settings.tileSize}px` } as CSSProperties}>
       {props.shortcuts.map((s) => (
         <ShortcutItem key={s.id} shortcut={s} onEdit={() => props.onEdit(s)} onRemove={() => props.onRemove(s.id)} />
       ))}

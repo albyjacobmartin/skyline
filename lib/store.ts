@@ -12,6 +12,7 @@ export type Settings = {
   showDate: boolean
   labels: boolean
   shape: "circle" | "rounded"
+  tileSize: number // px, 32 to 64
   dim: number
   blur: number
 }
@@ -25,6 +26,7 @@ export const DEFAULTS: Settings = {
   showDate: true,
   labels: false,
   shape: "rounded",
+  tileSize: 48,
   dim: 20,
   blur: 0
 }
