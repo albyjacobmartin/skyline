@@ -59,28 +59,16 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 - **Customize button ("Quiet circle"):** 48px circle, fixed bottom-right (32px margins), glass, sliders icon (22px, white). Opens the panel. **Do not render anything in the top-right corner** (Chrome's apps grid and avatar cannot live in an extension). No search bar, no Google logo, no Gmail/Images links.
 - Default shortcuts on first run: YouTube, Gmail, Google Drive, Calendar, GitHub, LinkedIn (real URLs). Shortcuts open in the same tab.
 
-### Customize panel (C2)
+### Customize panel (C2, redesigned: Figma "Customize panel redesign", node `24:2`)
 
-Right-side drawer: 448px wide, radius 28, top about 96px, right 24px, glass. A light scrim (`rgba(0,0,0,.2)`) sits behind it; clicking the scrim or pressing Escape closes it. Close button top-right (36px circle). Title "Customize" in Fraunces 300, 30px. Content, in order:
+A 380x560px glass panel (max height `100vh - 32px`) at the bottom right, opening from the Customize button: radius 28, padding 12, `rgba(10,18,34,a)` with `a` rising from 0.5 on dark photos to 0.92 on white ones, `blur(40px) saturate(1.3)`, a 12% white hairline and `0 24px 64px rgba(0,0,0,.45)`. A light scrim sits behind it; clicking the scrim or pressing Escape closes it and returns focus to the Customize button. Header: "Customize" (Fraunces 300, 28px) and a 32px round close button. Under it three tabs, **Clock | Shortcuts | Background** (tablist/tab/tabpanel; arrows, Home and End move between them; the last-used tab is kept while the page is open), with a sliding indicator. Content sits in inset groups (white 6%, radius 16) of 52px rows and 72px slider rows; a short window scrolls the content with no scrollbar and a fade at the bottom. Tab order: close, tabs, the tab's controls, footer.
 
-- **Clock**
-  - Time format: segmented "24-hour" / "12-hour" (12-hour default)
-  - Clock weight: segmented "Thin" / "Regular" (Thin default)
-  - Clock size slider, 30% to 100% of the full size (default 70%)
-  - Show seconds: toggle (off by default)
-  - Show date: toggle (on)
-  - Date size slider, 30% to 100%, separate from the clock (default 70%; shown while the date is on)
-- **Shortcuts**
-  - Show labels: toggle (off)
-  - Tile shape: segmented "Circle" / "Rounded" (Rounded default)
-  - Tile size slider, 32px to 64px (default 48px); the logo, letter, corner radius, glow and menu button scale with it
-- **Background**
-  - 392x132 preview of the current image with a "Change image" pill (opens a file picker, `image/*`), and a "Use default" pill while the user's own photo is showing
-  - Dim slider (default 20%)
-  - Blur slider (default 0%)
-- **Footer:** "Reset to defaults" (text button; resets settings but keeps the wallpaper and shortcuts) and a muted note "Saved on this device".
+- **Clock:** Time format ("24-hour" / "12-hour", 12-hour default), Clock weight (Thin / Regular), Clock size slider (30-100%, default 70%), Show seconds (off). Then Show date (on) and Date size (30-100%, default 70%), which fades to 40% and is disabled while the date is off.
+- **Shortcuts:** a live preview of the first four shortcuts and the "+" tile, in the current shape, size (capped at 54px so five fit) and labels setting. Then Show labels (off), Tile shape (Circle / Rounded, Rounded default), Tile size (32-64px, default 48px).
+- **Background:** a preview of the photo with Dim and Blur applied and a "10:42" clock over it; "Change image" (file picker, `image/*`) and "Use default" (disabled while the default photo shows). Then Dim (default 20%) and Blur (default 0%).
+- **Footer:** "Reset to defaults" (resets settings, keeps the wallpaper and shortcuts) asks "Reset all settings?" in place, with Reset and Cancel, and cancels itself after 4 seconds. "Saved on this device" with a check that brightens briefly after each save.
 
-Section headings are small, sentence case, white at 60%, not all caps. Every setting applies live and persists immediately. No save button.
+Controls: segmented controls 156px wide with a sliding white thumb; toggles 44x26; sliders with a 4px track and a 20px knob that never overhangs the track. Motion uses `cubic-bezier(0.23, 1, 0.32, 1)`: panel open 200ms from scale 0.96 and close 140ms, tab indicator 220ms, content fade with a 4px rise 140ms (pointer changes only), thumbs and knobs 180ms, `scale(0.97)` on press. Reduced motion keeps only the fades. Every setting applies live and persists immediately; there is no save button.
 
 ### Add / edit shortcut dialog (C3)
 
@@ -100,7 +88,7 @@ Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add
 
 - Empty state: with every shortcut removed, only "+ Add shortcut" shows; it must still look intentional.
 - All controls are real `button` / `input` / `a` elements with visible focus rings, `role="switch"` + `aria-checked` on toggles, `radiogroup` for segmented controls, `dialog` roles with labels, `aria-invalid` + described-by on the URL field, and labels on icon-only buttons.
-- Respect `prefers-reduced-motion` (disable transitions and animations). Motion is minimal: 150ms ease-out toggle transitions, 400ms for the tile hover (lift, shimmer, glow), 180ms for reorder slides, a 200ms fade/rise on panel and dialog open. No decorative or looping animation. Never use `transition: all`.
+- Respect `prefers-reduced-motion` (disable transitions and animations). Motion is minimal: 150ms ease-out transitions outside the panel, 400ms for the tile hover (lift, shimmer, glow), 180ms for reorder slides, a 200ms fade/rise on panel and dialog open. No decorative or looping animation. Never use `transition: all`.
 - Text contrast on glass must stay at least 4.5:1 on both the default photo and a very bright photo (test with a white/snowy image).
 - Layout must hold from 1280px to 2560px wide, and not break at narrow widths (the shortcut row wraps).
 

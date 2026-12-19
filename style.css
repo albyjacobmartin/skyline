@@ -24,18 +24,8 @@
 
   --tile: 48px; /* overridden on .shortcuts by the Tile size slider */
   --r-panel: var(--r-2xl);
-  --panel-pad: 24px;
-  --close-size: 32px;
-  --close-inset: 12px;   /* close centre lands on the panel's corner-arc centre: 12 + 32/2 = 28 */
   --r-menu: var(--r-lg);
   --menu-inset: 6px;
-  --r-seg: var(--r-md);
-  --seg-inset: 3px;
-  --switch-h: 24px;
-  --r-switch: calc(var(--switch-h) / 2);
-  --switch-inset: 3px;
-  --r-preview: var(--r-lg);
-  --pill-inset: 12px;
   --more-size: 24px;
   --tile-lift-shadow: inset 0 1px 1px 1px rgba(255, 255, 255, 0.05), 0 6px 12px 2px rgba(0, 0, 0, 0.25);
 
@@ -207,8 +197,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   transform: scale(calc(0.8 + var(--on) * 0.2));
 }
 /* On .shortcuts, where the Tile size slider sets --tile, so the radius follows it. */
-.shortcuts { --r-tile: calc(var(--tile) * 0.34375); } /* 22px on a 64px tile */
-.shortcuts[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
+.shortcuts, .tile-preview { --r-tile: calc(var(--tile) * 0.34375); } /* 22px on a 64px tile */
+.shortcuts[data-shape="circle"], .tile-preview[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
 .tile img { display: block; }
 .tile > svg { width: calc(var(--tile) / 3); height: calc(var(--tile) / 3); } /* the "+" icon: 16px at 48px */
 /* The balanced logo PNG covers the whole tile (border box), so it is drawn already centred. */
@@ -355,121 +345,168 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
   line-height: 1.15;
 }
 
+
+/* ---------- Customize panel ---------- */
+/* Corners nest: panel 28, groups 16 (12px in), segments 10 and thumbs 7 (3px in). */
+
 .panel {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --rule: rgba(255, 255, 255, 0.07);
   position: fixed;
-  inset: 96px 24px auto auto;
+  inset: auto 16px 16px auto;
   margin: 0;
-  width: min(448px, calc(100vw - 48px));
-  max-width: none;
-  max-height: calc(100vh - 120px);
-  border-radius: var(--r-panel);
+  width: 380px;
+  height: 560px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  padding: 12px 12px 4px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  /* Darker over bright photos, so the 50% and 65% text keeps 4.5:1: 0.5 on the default photo, up to 0.92 on a white one. */
+  background: rgba(10, 18, 34, clamp(0.5, calc(var(--tint) * 2 - 0.2), 0.92));
+  backdrop-filter: blur(40px) saturate(1.3);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  font-size: 15px;
+  transform-origin: calc(100% - 40px) calc(100% - 40px); /* the Customize button's centre */
 }
-.panel-body { padding: var(--panel-pad); font-size: 14px; }
-/* Pulled into the padding so the close button sits --close-inset from the corner and the title shares its centre line. */
+.panel[open] { display: flex; flex-direction: column; animation: panel-in 200ms var(--ease-out); }
+.panel[data-closing] { animation: panel-out 140ms var(--ease-out) forwards; }
+.panel[data-closing]::backdrop { animation: fade-out 140ms var(--ease-out) forwards; }
+@keyframes panel-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes panel-out { to { opacity: 0; transform: scale(0.96); } }
+@keyframes fade-out { to { opacity: 0; } }
+
+.panel :focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+.panel button { transition: scale 120ms var(--ease-out), color 180ms var(--ease-out), background-color 180ms var(--ease-out); }
+.panel button:active { scale: 0.97; }
+
 .panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--close-size);
-  /* -1px: the inset is measured from the panel's outer edge, outside its 1px border */
-  margin: calc(var(--close-inset) - var(--panel-pad) - 1px) calc(var(--close-inset) - var(--panel-pad) - 1px) 20px 0;
+  flex: none;
+  height: 48px;
+  padding: 0 4px 0 8px;
 }
-
+.panel .title { font-size: 28px; letter-spacing: -0.01em; }
 .close {
   display: grid;
   place-items: center;
-  flex: none;
-  width: var(--close-size);
-  height: var(--close-size);
-  border-radius: calc(var(--r-panel) - var(--close-inset));
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid var(--hairline);
-  transition: background-color var(--ease);
 }
-.close:hover { background: rgba(255, 255, 255, 0.18); }
 
-.panel section { padding: 4px 0 18px; border-bottom: 1px solid var(--hairline); margin-bottom: 18px; }
-.panel h3 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--text-3); }
+.tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: none;
+  height: 34px;
+  margin-top: 8px;
+}
+.tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / 3);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.13);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 220ms var(--ease-out);
+}
+.tab { position: relative; border-radius: 11px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.58); }
+.tab[aria-selected="true"] { color: #fff; }
+
+.panel-scroll { flex: 1; min-height: 0; margin-top: 12px; overflow-y: auto; scrollbar-width: none; }
+.panel-scroll[data-fade="true"] { mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); }
+.tab-content { display: flex; flex-direction: column; gap: 10px; }
+.tab-content[data-animate] { animation: tab-in 140ms var(--ease-out); }
+@keyframes tab-in { from { opacity: 0; transform: translateY(4px); } }
+
+.group {
+  flex: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.group > * { position: relative; }
+.rows > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: var(--rule);
+}
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 44px;
+  height: 52px;
+  padding: 0 16px;
 }
+.row > label, .row > span, .slider label { color: rgba(255, 255, 255, 0.94); }
 .row > label { flex: 1; cursor: pointer; }
 
 .switch {
   position: relative;
   flex: none;
-  width: 40px;
-  height: var(--switch-h);
-  border-radius: var(--r-switch);
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
   background: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 0 0 1px var(--hairline); /* hairline without a border, so the knob inset is measured from the outer edge */
-  transition: background-color var(--ease);
 }
 .switch::after {
   content: "";
   position: absolute;
-  top: var(--switch-inset);
-  left: var(--switch-inset);
-  width: calc(var(--switch-h) - 2 * var(--switch-inset));
-  height: calc(var(--switch-h) - 2 * var(--switch-inset));
-  border-radius: calc(var(--r-switch) - var(--switch-inset));
-  background: rgba(255, 255, 255, 0.85);
-  transition: transform var(--ease), background-color var(--ease);
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out);
 }
-.switch[aria-checked="true"] { background: var(--accent); box-shadow: none; }
-.switch[aria-checked="true"]::after { transform: translateX(calc(40px - var(--switch-h))); background: var(--on-accent); }
+.switch[aria-checked="true"] { background: rgba(255, 255, 255, 0.96); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); background: #10172a; }
 
 .segmented {
-  display: flex;
-  padding: var(--seg-inset);
-  border-radius: var(--r-seg);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--hairline);
-}
-.segmented button {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: calc(var(--r-seg) - var(--seg-inset));
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
-  transition: background-color var(--ease), color var(--ease);
-}
-.segmented button[aria-checked="true"] { background: rgba(255, 255, 255, 0.94); color: var(--on-accent); }
-
-.preview {
   position: relative;
-  height: 132px;
-  margin: 8px 0 14px;
-  border-radius: var(--r-preview);
-  border: 1px solid var(--hairline);
-  background: linear-gradient(180deg, #0d1a3d 0%, #1d2b5a 38%, #5b4a6b 68%, #c7804a 100%) center / cover no-repeat;
-}
-.pill {
-  position: absolute;
-  right: var(--pill-inset);
-  bottom: var(--pill-inset);
+  display: flex;
+  flex: none;
+  width: 156px;
   height: 32px;
-  padding: 0 14px;
-  border-radius: var(--r-full);
-  font-size: 13px;
-  font-weight: 500;
-  backdrop-filter: blur(20px) saturate(140%);
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid var(--hairline);
-  transition: background-color var(--ease);
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
 }
-.pill:hover { background: rgba(0, 0, 0, 0.7); }
-.pill-left { right: auto; left: var(--pill-inset); }
+.segmented::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.12);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 180ms var(--ease-out);
+}
+.segmented button { position: relative; flex: 1; border-radius: 7px; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.78); }
+.segmented button[aria-checked="true"] { color: #10172a; }
 
-.slider { padding: 8px 0; }
-.slider-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
-.slider output { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.slider { height: 72px; padding: 14px 16px 10px; transition: opacity 180ms var(--ease-out); }
+.slider[data-disabled] { opacity: 0.4; }
+.slider-head { display: flex; align-items: center; justify-content: space-between; height: 20px; margin-bottom: 8px; }
+.slider output { font-size: 13px; color: rgba(255, 255, 255, 0.65); font-variant-numeric: tabular-nums; text-align: right; }
 
 input[type="range"] {
   display: block;
@@ -480,25 +517,84 @@ input[type="range"] {
   appearance: none;
   cursor: pointer;
 }
+input[type="range"]:disabled { cursor: default; }
+/* The knob's centre travels from 10px to width - 10px, so it never overhangs the track; the fill ends under it. */
 input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent) var(--p), rgba(255, 255, 255, 0.18) var(--p));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) calc(10px + (100% - 20px) * var(--p)), rgba(255, 255, 255, 0.18) 0);
 }
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
-  width: 18px;
-  height: 18px;
-  margin-top: -7px;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
-.panel-foot { display: flex; align-items: center; justify-content: space-between; }
-.text-btn { height: 30px; font-weight: 500; border-radius: var(--r-xs); }
-.text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
-.note { font-size: 12px; color: var(--text-3); }
+/* Shortcuts tab: the real tiles, live. */
+.tile-preview-group { height: 124px; padding: 12px 16px 0; }
+.caption { display: block; font-size: 12px; line-height: 14px; color: rgba(255, 255, 255, 0.58); }
+.tile-preview { list-style: none; margin: 10px 0 0; padding: 0; display: flex; gap: 12px; pointer-events: none; }
+.tile-preview li { display: flex; flex-direction: column; align-items: center; width: var(--tile); }
+.tile-preview .label { max-width: calc(var(--tile) + 10px); margin-top: 6px; font-size: 12px; }
+.tile-preview[data-labels="false"] .label { display: none; }
+
+/* Background tab: the photo with Dim and Blur applied, and a clock for scale. */
+.media { padding: 8px; }
+.bg-preview {
+  display: grid;
+  place-items: center;
+  height: 148px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0d1a3d 0%, #1d2b5a 38%, #5b4a6b 68%, #c7804a 100%);
+}
+.bg-photo { position: absolute; inset: -8px; background: center / cover no-repeat; }
+.mini-clock {
+  position: relative;
+  font-family: var(--serif);
+  font-weight: 100;
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+.bg-actions { display: flex; gap: 8px; margin-top: 8px; }
+.bg-actions button { flex: 1; height: 32px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+.btn-light { background: rgba(255, 255, 255, 0.96); color: #10172a; }
+.btn-quiet { background: rgba(255, 255, 255, 0.1); }
+.btn-quiet:disabled { opacity: 0.4; cursor: default; scale: none; }
+
+.panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  height: 56px;
+  margin-top: 12px;
+  padding: 0 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+.reset { display: inline-flex; align-items: center; gap: 7px; height: 30px; border-radius: 6px; color: rgba(255, 255, 255, 0.65); }
+.note { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.note .flash { animation: saved 600ms var(--ease-out); }
+@keyframes saved { from { color: #fff; } }
+.confirm { display: flex; align-items: center; gap: 8px; width: 100%; }
+.confirm span { flex: 1; color: rgba(255, 255, 255, 0.94); }
+.confirm button { height: 28px; padding: 0 12px; border-radius: 8px; font-weight: 500; background: rgba(255, 255, 255, 0.1); }
+
+@media (hover: hover) and (pointer: fine) {
+  .close:hover { background: rgba(255, 255, 255, 0.16); }
+  .tab[aria-selected="false"]:hover, .segmented button[aria-checked="false"]:hover { color: #fff; }
+  .btn-light:hover { background: rgba(255, 255, 255, 0.86); }
+  .btn-quiet:enabled:hover, .confirm button:hover { background: rgba(255, 255, 255, 0.16); }
+  .reset:hover { color: var(--danger); }
+}
 
 /* Shortcut dialog */
 
@@ -544,17 +640,20 @@ input[type="range"]::-webkit-slider-thumb {
    Buttons keep fixed heights, so their capitals end up centred. Older browsers keep the untrimmed layout. */
 @supports (text-box: trim-both cap alphabetic) {
   .time, .date, .letter, .panel-head .title,
-  .segmented button, .menu button, .pill, .text-btn, .actions button { text-box: trim-both cap alphabetic; }
+  .tab, .segmented button, .bg-actions button, .confirm button, .menu button, .actions button { text-box: trim-both cap alphabetic; }
   /* Trimmed to the ink: the gap from the digits' baseline to the date's capitals is 0.18 of the time size. */
   .date { margin-top: calc(var(--time-size) * 0.18); }
   .shortcuts { margin-top: 44px; }
-  /* The 30px hit area adds ~10px under the trimmed label; let it overlap the padding so the visible gap is 24px. */
-  .panel-foot { margin-bottom: -10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after, ::backdrop {
+  :not(.panel, .panel *), :not(.panel, .panel *)::before, :not(.panel, .panel *)::after, dialog:not(.panel)::backdrop {
     transition: none !important;
     animation: none !important;
   }
+  /* The panel keeps its fades, without movement or scaling. */
+  .panel *, .panel *::before, .panel *::after { transition-property: opacity, color, background-color !important; scale: none !important; }
+  .panel[open] { animation-name: fade; }
+  .panel[data-closing] { animation-name: fade-out; }
+  .tab-content[data-animate] { animation-name: fade; }
 }

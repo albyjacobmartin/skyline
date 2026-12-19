@@ -9,8 +9,9 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSP
 
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
+import { PlusIcon, Tile } from "~components/Tile"
 import { useReorder } from "~components/useReorder"
-import { defaultFaviconUrl, faviconUrl, forgetLogosExcept, useLogo } from "~lib/icon"
+import { defaultFaviconUrl, forgetLogosExcept } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { clearWallpaper, fitToScreen, loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
 
@@ -51,6 +52,7 @@ export default function NewTab() {
   const [wallpaper, setWallpaper] = useState<Awaited<typeof wallpaperReady>>()
   const wallRef = useRef<HTMLDivElement>(null)
   const [panelOpen, setPanelOpen] = useState(false)
+  const customizeRef = useRef<HTMLButtonElement>(null)
   const [editing, setEditing] = useState<Shortcut | "new" | null>(null)
   const [fontsLoaded, setFontsLoaded] = useState(false)
 
@@ -118,18 +120,22 @@ export default function NewTab() {
           }}
         />
       </main>
-      <button className="customize glass" aria-label="Customize" onClick={() => setPanelOpen(true)}>
+      <button ref={customizeRef} className="customize glass" aria-label="Customize" onClick={() => setPanelOpen(true)}>
         <SlidersIcon />
       </button>
       {panelOpen && (
         <CustomizePanel
           settings={settings}
+          shortcuts={shortcuts ?? []}
           onChange={(patch) => setSettings((s) => ({ ...s!, ...patch }))}
           wallpaperUrl={wallpaper?.img.src}
           // Only a picked photo lives at a blob: URL; the bundled one is a file in the extension.
           onDefaultWallpaper={wallpaper?.img.src.startsWith("blob:") ? resetWallpaper : undefined}
           onWallpaper={changeWallpaper}
-          onClose={() => setPanelOpen(false)}
+          onClose={() => {
+            setPanelOpen(false)
+            customizeRef.current?.focus()
+          }}
         />
       )}
       {editing && (
@@ -265,7 +271,6 @@ function ShortcutItem(props: {
   onRemove: () => void
 }) {
   const { shortcut, drag, onEdit, onRemove } = props
-  const logo = useLogo(shortcut.url)
   const [menuOpen, setMenuOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -301,18 +306,7 @@ function ShortcutItem(props: {
         href={shortcut.url}
         {...drag}
         onPointerMove={track}>
-        <span className="tile" style={logo.state === "ready" && logo.glow ? ({ "--glow": logo.glow } as CSSProperties) : undefined}>
-          {logo.state === "letter" ? (
-            <span className="letter" aria-hidden="true">{shortcut.name.charAt(0).toUpperCase()}</span>
-          ) : logo.state === "ready" ? (
-            <>
-              {logo.plate && <span className="plate" />}
-              <img className="logo" src={logo.src} alt="" data-ink={logo.ink.join(" ")} />
-            </>
-          ) : logo.state === "processing" ? (
-            <img src={faviconUrl(shortcut.url)} width={16} height={16} alt="" />
-          ) : null}
-        </span>
+        <Tile shortcut={shortcut} />
         <span className="label">{shortcut.name}</span>
       </a>
       <button
@@ -339,12 +333,6 @@ const SlidersIcon = () => (
     <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
     <circle cx="15" cy="8" r="2" />
     <circle cx="9" cy="16" r="2" />
-  </svg>
-)
-
-const PlusIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <path d="M12 5v14M5 12h14" />
   </svg>
 )
 
