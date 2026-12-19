@@ -36,6 +36,12 @@ export function CustomizePanel(props: {
             options={[[false, "24-hour"], [true, "12-hour"]]}
             onChange={(hour12) => onChange({ hour12 })}
           />
+          <Segmented
+            label="Clock weight"
+            value={s.clockWeight}
+            options={[["thin", "Thin"], ["regular", "Regular"]]}
+            onChange={(clockWeight) => onChange({ clockWeight })}
+          />
           <Toggle label="Show seconds" checked={s.seconds} onChange={(seconds) => onChange({ seconds })} />
           <Toggle label="Show date" checked={s.showDate} onChange={(showDate) => onChange({ showDate })} />
         </section>

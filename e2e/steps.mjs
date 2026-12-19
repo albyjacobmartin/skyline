@@ -3,7 +3,7 @@ import http from "node:http"
 import path from "node:path"
 
 export default async function (h) {
-  const { open, ev, shot, size, click, clickSel, hover, send, check, sleep, center, storage, requests, outDir } = h
+  const { open, ev, shot, size, click, clickSel, hover, send, check, sleep, center, storage, requests, errors, outDir } = h
   const key = async (k, keyCode, text) => {
     await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k, windowsVirtualKeyCode: keyCode, text })
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: keyCode })
@@ -40,7 +40,7 @@ export default async function (h) {
   // ---------- first run ----------
   await open()
   let st = await storage()
-  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
+  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "clockWeight", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
   check("first run has 6 default shortcuts", JSON.parse(st.shortcuts).length === 6, (await names()).join(", "))
   check("nothing rendered in top-right corner", await ev(`return document.elementsFromPoint(innerWidth - 40, 40).every(e => e.matches('html,body,#__plasmo,.app,.wallpaper,.wallpaper img,.veil,.stack'))`))
   check("first run shows the bundled wallpaper", await ev(`const i = document.querySelector('.wallpaper img'); return i.src.startsWith('chrome-extension://') && i.complete && i.naturalWidth === 1920`))
@@ -131,6 +131,11 @@ export default async function (h) {
   const clickText = async (t) => click(...(await ev(`const r = ${label(t)}.getBoundingClientRect(); return [r.x + r.width/2, r.y + r.height/2]`)))
   await clickText("12-hour")
   check("12-hour shows no AM/PM", await ev(`const t = document.querySelector('.time').textContent; return !/[AP]M/i.test(t) && /^\\d{1,2}:\\d{2}$/.test(t.trim())`), await ev(`return document.querySelector('.time').textContent`))
+  check("clock is thin by default", (await ev(`return getComputedStyle(document.querySelector('.time')).fontWeight`)) === "100")
+  await clickText("Regular")
+  check("clock weight Regular applies", (await ev(`return getComputedStyle(document.querySelector('.time')).fontWeight`)) === "400")
+  await clickText("Thin")
+  check("date reads like 'Saturday, 19 December'", /^[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]+$/.test(await ev(`return document.querySelector('.date').textContent`)))
   await clickText("Show seconds")
   check("seconds toggle (via its label) shows seconds", (await ev(`return document.querySelector('.time').textContent.replace(/[^0-9]/g, '').length`)) >= 5)
   check("switch exposes role and aria-checked", await ev(`return document.querySelectorAll('.panel [role=switch][aria-checked=true]').length === 2`))
@@ -169,7 +174,7 @@ export default async function (h) {
   await clickSel(".customize")
   await clickText("Reset to defaults")
   const s3 = JSON.parse((await storage()).settings)
-  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
+  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, clockWeight: "thin", seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
   check("reset keeps shortcuts", JSON.parse((await storage()).shortcuts)[2].name === "Drive")
 
   // ---------- contrast on the default photo (panel open) ----------
@@ -206,7 +211,7 @@ export default async function (h) {
   await ev(`const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: JSON.stringify({ ...JSON.parse(settings), labels: true }) })`)
   await sleep(300)
   await contrast("tile label 90% on white photo (no glass)", ".item:nth-child(1) .label", 0.9)
-  await contrast("date 80% on white photo (veil only)", ".date", 0.8)
+  await contrast("date 92% on white photo (veil only)", ".date", 0.92)
 
   // dim 0 worst case
   await ev(`await chrome.storage.local.set({ settings: JSON.stringify({ dim: 0 }) })`)
@@ -242,11 +247,11 @@ export default async function (h) {
   check("no transition: all anywhere", !(await ev(`return [...document.styleSheets].flatMap(s => [...s.cssRules]).some(r => /transition:\\s*all/.test(r.cssText))`)))
 
   // ---------- sizes ----------
-  for (const [w, hgt] of [[1280, 800], [2560, 1440], [700, 900], [420, 860]]) {
+  for (const [w, hgt] of [[1280, 800], [2560, 1440], [700, 900], [420, 860], [1440, 810], [1280, 500]]) {
     await size(w, hgt)
     await sleep(400)
-    const m = await ev(`return { overflow: document.documentElement.scrollWidth > innerWidth, rows: new Set([...document.querySelectorAll('.item')].map(i => Math.round(i.getBoundingClientRect().top))).size }`)
-    check(`layout holds at ${w}px`, !m.overflow, `${m.rows} row(s)`)
+    const m = await ev(`const t = document.querySelector('.time').getBoundingClientRect(); return { overflow: document.documentElement.scrollWidth > innerWidth, timeInside: t.left >= 0 && t.right <= innerWidth && t.bottom <= innerHeight, rows: new Set([...document.querySelectorAll('.item')].map(i => Math.round(i.getBoundingClientRect().top))).size }`)
+    check(`layout holds at ${w}x${hgt}`, !m.overflow && m.timeInside, `${m.rows} row(s)`)
     await shot(`10-size-${w}`)
   }
   await size(1920, 1080)
@@ -254,6 +259,9 @@ export default async function (h) {
   // ---------- network ----------
   const external = requests.filter((u) => !/^(chrome-extension|chrome|data|blob|about):/.test(u))
   check("page makes no network requests", external.length === 0, external.slice(0, 5).join(" "))
+  // The undecodable test file logs "Wallpaper not changed" on purpose; anything else is a real error.
+  const unexpected = errors.filter((e) => !e.startsWith("Wallpaper not changed"))
+  check("no console errors", unexpected.length === 0, unexpected.slice(0, 3).join(" | "))
 
   // ---------- logo cache: two shortcuts on one site ----------
   // A local site whose pages have an icon; visiting them puts the icon in Chrome's favicon store.

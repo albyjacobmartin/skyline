@@ -40,7 +40,7 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 ### Tokens
 
 - Text: `#fff` at 100 / 80 / 60%. Hairline borders: white at 18%.
-- Fonts: Newsreader for the time, date, tile labels and panel/dialog titles. Instrument Sans for panel and dialog controls.
+- Fonts: Fraunces (variable, with optical sizing) for the time, panel/dialog titles (weight 300) and tile letters (400). Instrument Sans for the date, tile labels and all controls. Both bundled; no CDN.
 - **Accent is white, no hue.** Used only for: a toggle that is on (white track, dark knob `#14171f`), slider fill and thumb, focus ring (2px white, 2px offset), the selected segment (white at 94% with dark text), the primary Save button.
 - Danger `#FFA3A3` for "Remove" and the invalid-URL state only.
 - **Glass surfaces are transparent, not a fixed colour.** Panel, dialog, menu, tiles and the customize button all use: `backdrop-filter: blur(40px) saturate(140%)` (blur 24px for tiles, 20px for the button), a dark tint `rgba(0,0,0,var(--tint))`, a 1px hairline border, and a soft shadow on floating surfaces.
@@ -50,9 +50,9 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 
 - Wallpaper full-bleed, `cover`. Filters: `blur(blur * 0.2 px) brightness(1 - dim/100)`.
 - Content stack centered horizontally, starting about 10vh from the top. This is the band where Google's logo and search bar used to be, and it keeps the skyline landmarks (towers) visible below.
-- **Time:** Newsreader Medium, `clamp(96px, 11vw, 164px)`, letter-spacing -3%, tabular numerals, soft text shadow. The colon is white at 85%. 12-hour by default with no AM/PM shown, 24-hour optional. Seconds optional. Use `Intl.DateTimeFormat(...).formatToParts` so it follows locale.
-- **Date:** Newsreader Italic Medium 30px, white at 80%, 8px under the time. Format like "Friday, 18 December" (locale-driven is fine).
-- **Shortcuts row:** 44px under the date, centered, wrapping, max-width about 1160px. Each item is 104px wide, 14px gap: a 64px icon tile (radius 22px "Rounded", or 50% "Circle"), then the label in Newsreader Medium 15px at 90% white, 10px below. Tile: glass with 1px hairline. The icon is the site favicon at 32px. Labels are optional.
+- **Time:** Fraunces weight 100 (Thin, or 400 with "Clock weight: Regular"), `min(clamp(6rem, 23vw, 22rem), 41vh)`, letter-spacing -2%, line-height 1, white, `text-shadow: 0 4px 28px rgba(0,0,0,.4)`. Each digit sits in a fixed-width slot (the bundled Fraunces has no tabular figures) so nothing shifts each second; the colon is lifted to the figures' middle. 12-hour by default with no AM/PM shown, 24-hour optional. Seconds optional. Use `Intl.DateTimeFormat(...).formatToParts`.
+- **Date:** Instrument Sans 400, 12% of the time size (min 15px), letter-spacing +4%, white at 92%, same shadow. Always "Saturday, 19 December" (day before month, English names). The gap from the digits' baseline to the date's capitals is 0.18 of the time size.
+- **Shortcuts row:** 44px under the date, centered, wrapping, max-width about 1160px. Each item is 104px wide, 14px gap: a 64px icon tile (radius 22px "Rounded", or 50% "Circle"), then the label in Instrument Sans Medium 15px at 90% white, 10px below. Tile: glass with 1px hairline. The icon is the site favicon at 32px. Labels are optional.
 - The last item in the row is always **"+ Add shortcut"** (plus glyph, same tile style).
 - **Shortcut hover/focus (C4):** tile lifts 2px and gets the stronger tint; a 26px round "more" (three dots) button appears at the icon's top-right (also visible on keyboard focus). It opens a menu: "Edit shortcut", "Remove" (danger colour). Menu is glass, 204px wide, closes on outside click and Escape, first item focused on open. Only the primary pointer gets hover motion (`@media (hover: hover)`).
 - **Customize button ("Quiet circle"):** 48px circle, fixed bottom-right (32px margins), glass, sliders icon (22px, white). Opens the panel. **Do not render anything in the top-right corner** (Chrome's apps grid and avatar cannot live in an extension). No search bar, no Google logo, no Gmail/Images links.
@@ -60,10 +60,11 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 
 ### Customize panel (C2)
 
-Right-side drawer: 448px wide, radius 28, top about 96px, right 24px, glass. A light scrim (`rgba(0,0,0,.2)`) sits behind it; clicking the scrim or pressing Escape closes it. Close button top-right (36px circle). Title "Customize" in Newsreader Medium 30px. Content, in order:
+Right-side drawer: 448px wide, radius 28, top about 96px, right 24px, glass. A light scrim (`rgba(0,0,0,.2)`) sits behind it; clicking the scrim or pressing Escape closes it. Close button top-right (36px circle). Title "Customize" in Fraunces 300, 30px. Content, in order:
 
 - **Clock**
   - Time format: segmented "24-hour" / "12-hour" (12-hour default)
+  - Clock weight: segmented "Thin" / "Regular" (Thin default)
   - Show seconds: toggle (off by default)
   - Show date: toggle (on)
 - **Shortcuts**
@@ -79,7 +80,7 @@ Section headings are small, sentence case, white at 60%, not all caps. Every set
 
 ### Add / edit shortcut dialog (C3)
 
-Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add shortcut" (or "Edit shortcut") in Newsreader 32px. Fields: **Name** (placeholder "Notion", autofocus) and **URL** (placeholder "notion.so"). Focused field gets a 2px white border. Helper text under the URL: "The icon is picked up from the site automatically." Buttons: Cancel (ghost) and Save (white). Enter submits, Escape cancels.
+Centered glass modal, 520px wide, stronger scrim (`rgba(0,0,0,.45)`), title "Add shortcut" (or "Edit shortcut") in Fraunces 300, 32px. Fields: **Name** (placeholder "Notion", autofocus) and **URL** (placeholder "notion.so"). Focused field gets a 2px white border. Helper text under the URL: "The icon is picked up from the site automatically." Buttons: Cancel (ghost) and Save (white). Enter submits, Escape cancels.
 - Normalize the URL: prepend `https://` if there is no scheme; require a hostname containing a dot. Invalid shows the error "Enter a web address, like notion.so" in the danger colour, with the field border in danger, and nothing is saved.
 - Empty name falls back to the hostname without `www.`.
 - Edit pre-fills the dialog; the stored id is kept.

@@ -1,5 +1,4 @@
-import "@fontsource/newsreader/500.css"
-import "@fontsource/newsreader/500-italic.css"
+import "@fontsource-variable/fraunces/opsz.css" // weight and optical-size axes
 import "@fontsource/instrument-sans/400.css"
 import "@fontsource/instrument-sans/500.css"
 import "./style.css"
@@ -19,7 +18,7 @@ document.head.append(Object.assign(document.createElement("link"), { rel: "icon"
 
 // Chrome fetches a font only once visible text uses it, and the page starts hidden, so request them now.
 const fontsReady = Promise.all(
-  ["500 1em Newsreader", "italic 500 1em Newsreader", "400 1em 'Instrument Sans'", "500 1em 'Instrument Sans'"].map((f) => document.fonts.load(f))
+  ["100 1em 'Fraunces Variable'", "400 1em 'Instrument Sans'", "500 1em 'Instrument Sans'"].map((f) => document.fonts.load(f))
 ).catch(() => {})
 
 // The page shows this same decoded element: a CSS background or a new <img> with the same URL decodes again, after the page appears.
@@ -99,7 +98,7 @@ export default function NewTab() {
       <main className="stack" hidden={!ready}>
         <Clock settings={settings} />
         <Shortcuts
-          shortcuts={shortcuts}
+          shortcuts={shortcuts ?? []} // a live update after the key is deleted arrives as undefined
           settings={settings}
           onAdd={() => setEditing("new")}
           onEdit={setEditing}
@@ -155,6 +154,9 @@ function useNow() {
   return now
 }
 
+// Always day before month ("Saturday, 19 December"), with English names.
+const DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" })
+
 function Clock({ settings }: { settings: Settings }) {
   const now = useNow()
   const parts = new Intl.DateTimeFormat(undefined, {
@@ -165,20 +167,21 @@ function Clock({ settings }: { settings: Settings }) {
   })
     .formatToParts(now)
     .filter((p) => p.type !== "dayPeriod") // 12-hour shows no AM/PM
-  const date = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(now)
+  const date = DATE.formatToParts(now).reduce((o, p) => ({ ...o, [p.type]: p.value }), {} as Record<string, string>)
 
   return (
     <>
-      <time className="time" dateTime={now.toISOString()}>
+      <time className="time" data-weight={settings.clockWeight} dateTime={now.toISOString()}>
         {parts.map((p, i) =>
           p.type === "literal" ? (
             p.value.trim() && <span key={i} className="colon">{p.value}</span>
           ) : (
-            p.value
+            // Each digit in a fixed-width slot: Fraunces' bundled build has no tabular figures, so the clock would shift each second.
+            [...p.value].map((c, j) => <span key={`${i}-${j}`} className="digit">{c}</span>)
           )
         )}
       </time>
-      {settings.showDate && <p className="date">{date}</p>}
+      {settings.showDate && <p className="date">{`${date.weekday}, ${date.day} ${date.month}`}</p>}
     </>
   )
 }

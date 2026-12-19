@@ -89,6 +89,11 @@ await send("Runtime.enable")
 await send("Network.enable")
 const requests = []
 listeners.push((m) => { if (m.method === "Network.requestWillBeSent") requests.push(m.params.request.url) })
+const errors = [] // uncaught exceptions and console.error calls on any page
+listeners.push((m) => {
+  if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text)
+  if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(m.params.args.map((a) => a.value ?? a.description).join(" "))
+})
 await size(1920, 1080)
 
 const open = async () => {
@@ -96,7 +101,7 @@ const open = async () => {
   await sleep(1500)
 }
 
-const h = { send, ev, shot, size, click, clickSel, hover, key, type, storage, open, check, sleep, center, requests, results, outDir }
+const h = { send, ev, shot, size, click, clickSel, hover, key, type, storage, open, check, sleep, center, requests, errors, results, outDir }
 
 const steps = (await import("./steps.mjs")).default
 try {

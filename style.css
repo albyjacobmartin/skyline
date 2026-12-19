@@ -7,7 +7,7 @@
   --accent: #fff;
   --on-accent: #14171f;
   --danger: #ffa3a3;
-  --serif: "Newsreader", Georgia, serif;
+  --serif: "Fraunces Variable", Georgia, serif;
   --sans: "Instrument Sans", system-ui, sans-serif;
   --shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
   --ease: 150ms ease-out;
@@ -40,9 +40,11 @@
   --more-size: 24px;
   --tile-lift-shadow: inset 0 1px 1px 1px rgba(255, 255, 255, 0.05), 0 6px 12px 2px rgba(0, 0, 0, 0.25);
 
-  --time-size: clamp(96px, 11vw, 164px);
-  /* Newsreader's colon sits at x-height; this lifts it to the middle of the figures (measured: 20px low at 164px). */
-  --colon-raise: -0.12em;
+  /* About 23% of the width, capped by the height so short windows never overflow. */
+  --time-size: min(clamp(6rem, 23vw, 22rem), 41vh);
+  --date-size: max(15px, calc(var(--time-size) * 0.12));
+  /* Fraunces' colon sits low; this centres it on the figures (measured: 0.19em low at weight 100). */
+  --colon-raise: -0.19em;
   color-scheme: dark;
 }
 
@@ -87,7 +89,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   inset: 0;
   pointer-events: none;
   /* Holds full strength over the clock and shortcut row, then fades out. */
-  background: radial-gradient(ellipse 58% 56% at 50% 28%, rgba(0, 0, 0, var(--veil)) 30%, transparent 100%);
+  background: radial-gradient(ellipse 60% 64% at 50% 32%, rgba(0, 0, 0, var(--veil)) 40%, transparent 100%);
 }
 
 /* ---------- Clock ---------- */
@@ -102,26 +104,32 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 
 .time {
   font-family: var(--serif);
-  font-weight: 500;
+  font-weight: 100;
+  font-optical-sizing: auto;
   position: relative;
   font-size: var(--time-size);
   line-height: 1;
-  letter-spacing: -0.03em;
-  padding-right: 0.03em; /* the trailing negative letter-spacing would push the ink right of centre */
+  letter-spacing: -0.02em;
+  padding-right: 0.02em; /* the trailing negative letter-spacing would push the ink right of centre */
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
 }
-.time .colon { position: relative; top: var(--colon-raise); color: rgba(255, 255, 255, 0.85); }
+/* Regular: thin hairlines fade on bright wallpapers. */
+.time[data-weight="regular"] { font-weight: 400; }
+.time .colon { position: relative; top: var(--colon-raise); }
+/* Widest Fraunces figure ("0", 0.544em) less the tracking; each digit is centred in its slot. */
+.time .digit { display: inline-block; width: 0.524em; text-align: center; letter-spacing: 0; }
 
 .date {
-  margin: 8px 0 0;
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 30px;
-  color: var(--text-2);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.3);
+  margin: calc(var(--time-size) * 0.18) 0 0;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: var(--date-size);
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.4);
 }
 
 /* ---------- Shortcuts ---------- */
@@ -206,12 +214,12 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   border-radius: calc(var(--r-tile) - var(--plate-inset));
   background: rgba(255, 255, 255, 0.92);
 }
-.letter { font-family: var(--serif); font-weight: 500; font-size: calc(var(--tile) * 0.4375); line-height: 1; }
+.letter { font-family: var(--serif); font-weight: 400; font-size: calc(var(--tile) * 0.4375); line-height: 1; }
 
 .label {
   margin-top: 10px;
   max-width: 100%;
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-weight: 500;
   font-size: 15px;
   color: rgba(255, 255, 255, 0.9);
@@ -329,7 +337,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.2); animation: fade 200ms ease-ou
 .title {
   margin: 0;
   font-family: var(--serif);
-  font-weight: 500;
+  font-weight: 300;
   font-size: 30px;
   line-height: 1.15;
 }
@@ -524,9 +532,9 @@ input[type="range"]::-webkit-slider-thumb {
 @supports (text-box: trim-both cap alphabetic) {
   .time, .date, .letter, .panel-head .title,
   .segmented button, .menu button, .pill, .text-btn, .actions button { text-box: trim-both cap alphabetic; }
-  /* 28px from the time's baseline to the date's capitals, 44px from the date's baseline to the tiles, at a 164px clock */
-  .date { margin-top: calc(var(--time-size) * 28 / 164); }
-  .shortcuts { margin-top: calc(var(--time-size) * 44 / 164); }
+  /* Trimmed to the ink: the gap from the digits' baseline to the date's capitals is 0.18 of the time size. */
+  .date { margin-top: calc(var(--time-size) * 0.18); }
+  .shortcuts { margin-top: 44px; }
   /* The 30px hit area adds ~10px under the trimmed label; let it overlap the padding so the visible gap is 24px. */
   .panel-foot { margin-bottom: -10px; }
 }
