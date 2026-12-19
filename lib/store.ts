@@ -14,10 +14,10 @@ export type Settings = {
 }
 
 export const DEFAULTS: Settings = {
-  hour12: false,
+  hour12: true,
   seconds: false,
   showDate: true,
-  labels: true,
+  labels: false,
   shape: "rounded",
   dim: 20,
   blur: 0

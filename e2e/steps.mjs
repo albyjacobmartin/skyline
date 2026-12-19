@@ -46,10 +46,10 @@ export default async function (h) {
   check("first run shows the bundled wallpaper", await ev(`const i = document.querySelector('.wallpaper img'); return i.src.startsWith('chrome-extension://') && i.complete && i.naturalWidth === 1920`))
 
   // Pitfall 3: an old install with fewer keys gets new defaults merged in
-  await ev(`await chrome.storage.local.set({ settings: JSON.stringify({ hour12: true }) })`)
+  await ev(`await chrome.storage.local.set({ settings: JSON.stringify({ hour12: false }) })`)
   await open()
   st = JSON.parse((await storage()).settings)
-  check("stored settings merge over defaults", st.hour12 === true && st.dim === 20 && st.shape === "rounded")
+  check("stored settings merge over defaults", st.hour12 === false && st.dim === 20 && st.labels === false && st.shape === "rounded")
   await ev(`await chrome.storage.local.set({ settings: JSON.stringify({}) })`)
   await open()
 
@@ -133,11 +133,12 @@ export default async function (h) {
   check("12-hour shows no AM/PM", await ev(`const t = document.querySelector('.time').textContent; return !/[AP]M/i.test(t) && /^\\d{1,2}:\\d{2}$/.test(t.trim())`), await ev(`return document.querySelector('.time').textContent`))
   await clickText("Show seconds")
   check("seconds toggle (via its label) shows seconds", (await ev(`return document.querySelector('.time').textContent.replace(/[^0-9]/g, '').length`)) >= 5)
-  check("switch exposes role and aria-checked", await ev(`return document.querySelectorAll('.panel [role=switch][aria-checked=true]').length === 3`))
+  check("switch exposes role and aria-checked", await ev(`return document.querySelectorAll('.panel [role=switch][aria-checked=true]').length === 2`))
   await clickText("Show date")
   check("show date off hides the date", !(await ev(`return !!document.querySelector('.date')`)))
+  check("labels off (default) hides labels visually, keeps link names", await ev(`const l = document.querySelector('.shortcuts .label'); return l.getBoundingClientRect().width <= 1 && document.querySelector('.tile-link').textContent.includes('YouTube')`))
   await clickText("Show labels")
-  check("labels off hides labels visually, keeps link names", await ev(`const l = document.querySelector('.shortcuts .label'); return l.getBoundingClientRect().width <= 1 && document.querySelector('.tile-link').textContent.includes('YouTube')`))
+  check("labels toggle shows labels", await ev(`return document.querySelector('.shortcuts .label').getBoundingClientRect().width > 1`))
   await clickText("Circle")
   const halfTile = await ev(`return document.querySelector('.tile').getBoundingClientRect().width / 2 + 'px'`)
   check("circle shape", (await ev(`return getComputedStyle(document.querySelector('.tile')).borderRadius`)) === halfTile)
@@ -161,14 +162,14 @@ export default async function (h) {
   // ---------- persistence across reload ----------
   await open()
   const s2 = JSON.parse((await storage()).settings)
-  check("settings survive reload", s2.seconds && !s2.showDate && !s2.labels && s2.shape === "circle" && s2.dim === 25 && s2.blur === 10)
+  check("settings survive reload", s2.seconds && !s2.showDate && s2.labels && s2.shape === "circle" && s2.dim === 25 && s2.blur === 10)
   check("settings render after reload", await ev(`return !document.querySelector('.date') && getComputedStyle(document.querySelector('.tile')).borderRadius === ${JSON.stringify(halfTile)}`))
 
   // ---------- reset ----------
   await clickSel(".customize")
   await clickText("Reset to defaults")
   const s3 = JSON.parse((await storage()).settings)
-  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: false, seconds: false, showDate: true, labels: true, shape: "rounded", dim: 20, blur: 0 }))
+  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
   check("reset keeps shortcuts", JSON.parse((await storage()).shortcuts)[2].name === "Drive")
 
   // ---------- contrast on the default photo (panel open) ----------
@@ -201,6 +202,9 @@ export default async function (h) {
   check("undecodable file keeps the wallpaper", Number(await ev(`return document.querySelector('.app').style.getPropertyValue('--tint')`)) === tintAfter)
   await Esc()
   await shot("08-snow-main")
+  // Labels are off by default. Write the whole object, as the app does: a live update isn't merged over defaults.
+  await ev(`const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: JSON.stringify({ ...JSON.parse(settings), labels: true }) })`)
+  await sleep(300)
   await contrast("tile label 90% on white photo (no glass)", ".item:nth-child(1) .label", 0.9)
   await contrast("date 80% on white photo (veil only)", ".date", 0.8)
 

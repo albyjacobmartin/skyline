@@ -50,7 +50,7 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 
 - Wallpaper full-bleed, `cover`. Filters: `blur(blur * 0.2 px) brightness(1 - dim/100)`.
 - Content stack centered horizontally, starting about 10vh from the top. This is the band where Google's logo and search bar used to be, and it keeps the skyline landmarks (towers) visible below.
-- **Time:** Newsreader Medium, `clamp(96px, 11vw, 164px)`, letter-spacing -3%, tabular numerals, soft text shadow. The colon is white at 85%. 24-hour by default, 12-hour optional (the AM/PM period renders small, about 0.25em, after the time). Seconds optional. Use `Intl.DateTimeFormat(...).formatToParts` so it follows locale.
+- **Time:** Newsreader Medium, `clamp(96px, 11vw, 164px)`, letter-spacing -3%, tabular numerals, soft text shadow. The colon is white at 85%. 12-hour by default with no AM/PM shown, 24-hour optional. Seconds optional. Use `Intl.DateTimeFormat(...).formatToParts` so it follows locale.
 - **Date:** Newsreader Italic Medium 30px, white at 80%, 8px under the time. Format like "Friday, 18 December" (locale-driven is fine).
 - **Shortcuts row:** 44px under the date, centered, wrapping, max-width about 1160px. Each item is 104px wide, 14px gap: a 64px icon tile (radius 22px "Rounded", or 50% "Circle"), then the label in Newsreader Medium 15px at 90% white, 10px below. Tile: glass with 1px hairline. The icon is the site favicon at 32px. Labels are optional.
 - The last item in the row is always **"+ Add shortcut"** (plus glyph, same tile style).
@@ -63,11 +63,11 @@ A new tab with: a large centered clock and date, a row of shortcut icons, a cust
 Right-side drawer: 448px wide, radius 28, top about 96px, right 24px, glass. A light scrim (`rgba(0,0,0,.2)`) sits behind it; clicking the scrim or pressing Escape closes it. Close button top-right (36px circle). Title "Customize" in Newsreader Medium 30px. Content, in order:
 
 - **Clock**
-  - Time format: segmented "24-hour" / "12-hour"
+  - Time format: segmented "24-hour" / "12-hour" (12-hour default)
   - Show seconds: toggle (off by default)
   - Show date: toggle (on)
 - **Shortcuts**
-  - Show labels: toggle (on)
+  - Show labels: toggle (off)
   - Tile shape: segmented "Circle" / "Rounded" (Rounded default)
 - **Background**
   - 392x132 preview of the current image with a "Change image" pill (opens a file picker, `image/*`)
