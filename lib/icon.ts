@@ -156,12 +156,22 @@ const readCache = async (): Promise<Cache> => {
 }
 let cacheRead: Promise<Cache> | undefined
 let writes = Promise.resolve()
-const remember = (url: string, entry: Logo) =>
+// change() edits the entries and says whether to write them back.
+const update = (change: (entries: Cache["entries"]) => boolean) =>
   (writes = writes.then(async () => {
     const c = await readCache() // re-read so tiles finishing together (or other tabs) don't drop each other's entries
-    c.entries[url] = entry
-    await chrome.storage.local.set({ [CACHE_KEY]: c })
+    if (change(c.entries)) await chrome.storage.local.set({ [CACHE_KEY]: c })
   }).catch((err) => console.error("Icon cache not saved:", err)))
+
+const remember = (url: string, entry: Logo) => update((e) => ((e[url] = entry), true))
+
+/** Drops logos of removed or edited shortcuts: every new tab reads the whole cache. */
+export const forgetLogosExcept = (urls: string[]) =>
+  update((e) => {
+    const stale = Object.keys(e).filter((u) => !urls.includes(u))
+    stale.forEach((u) => delete e[u])
+    return stale.length > 0
+  })
 
 export type LogoState = { state: "loading" } | { state: "processing" } | { state: "letter" } | ({ state: "ready" } & Logo)
 

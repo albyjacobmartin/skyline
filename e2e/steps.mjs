@@ -394,5 +394,10 @@ export default async function (h) {
   await open()
   check("cached logos show on the next open", (await ev(`return document.querySelectorAll('.tile img.logo').length`)) === 2)
   check("hover glow uses the logo's colour", (await ev(`return document.querySelector('.tile').style.getPropertyValue('--glow')`)) === "rgb(255 112 28)")
+  await ev(`await chrome.storage.local.set({ shortcuts: JSON.stringify(${JSON.stringify([{ id: "site-0", name: "Site 0", url: pages[0] }])}) })`)
+  await open()
+  await sleep(500)
+  const left = Object.keys((await storage()).iconCache.entries)
+  check("removing a shortcut drops its cached logo", left.join() === pages[0], left.join(" "))
   await ev(`await chrome.storage.local.remove('shortcuts')`)
 }

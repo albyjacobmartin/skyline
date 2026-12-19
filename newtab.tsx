@@ -10,7 +10,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSP
 import { CustomizePanel } from "~components/CustomizePanel"
 import { ShortcutDialog } from "~components/ShortcutDialog"
 import { useReorder } from "~components/useReorder"
-import { defaultFaviconUrl, faviconUrl, useLogo } from "~lib/icon"
+import { defaultFaviconUrl, faviconUrl, forgetLogosExcept, useLogo } from "~lib/icon"
 import { useSettings, useShortcuts, type Settings, type Shortcut } from "~lib/store"
 import { clearWallpaper, fitToScreen, loadWallpaper, luminance, saveWallpaper } from "~lib/wallpaper"
 
@@ -58,6 +58,11 @@ export default function NewTab() {
     fontsReady.then(() => setFontsLoaded(true))
     wallpaperReady.then(setWallpaper)
   }, [])
+
+  // Only once loaded: while loading, the list is the built-in defaults and would drop the user's logos.
+  useEffect(() => {
+    if (!shortcutsLoading && shortcuts) forgetLogosExcept(shortcuts.map((s) => s.url))
+  }, [shortcutsLoading, shortcuts])
 
   // Before paint, so the photo is in place on the same frame the clock appears.
   useLayoutEffect(() => {
