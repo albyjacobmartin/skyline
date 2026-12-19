@@ -55,7 +55,7 @@ export default async function (h) {
   // ---------- hover + menu ----------
   const [tx, ty] = await center(".item:nth-child(3) .tile")
   await hover(tx, ty)
-  await sleep(300)
+  await sleep(500) // the lift takes 400ms
   check("hover shows the more button", (await ev(`return getComputedStyle(document.querySelector('.item:nth-child(3) .more')).opacity`)) === "1")
   check("hover lifts the tile 2px", (await ev(`return getComputedStyle(document.querySelector('.item:nth-child(3) .tile')).transform`)).includes("-2"))
   await shot("02-hover")
@@ -262,5 +262,6 @@ export default async function (h) {
   check("each page on one site gets its own cached logo", pages.every((u) => cache?.entries?.[u]?.src), Object.keys(cache?.entries ?? {}).join(" "))
   await open()
   check("cached logos show on the next open", (await ev(`return document.querySelectorAll('.tile img.logo').length`)) === 2)
+  check("hover glow uses the logo's colour", (await ev(`return document.querySelector('.tile').style.getPropertyValue('--glow')`)) === "rgb(255 112 28)")
   await ev(`await chrome.storage.local.remove('shortcuts')`)
 }

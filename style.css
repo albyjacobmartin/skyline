@@ -11,6 +11,7 @@
   --sans: "Instrument Sans", system-ui, sans-serif;
   --shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
   --ease: 150ms ease-out;
+  --ease-hover: 400ms ease-in-out; /* tile lift, shadow, shimmer and glow */
 
   /* Radius scale. Nested radii are derived, never repeated: inner = outer - inset. */
   --r-xs: 4px;
@@ -37,6 +38,7 @@
   --r-preview: var(--r-lg);
   --pill-inset: 12px;
   --more-size: 24px;
+  --tile-lift-shadow: inset 0 1px 1px 1px rgba(255, 255, 255, 0.05), 0 6px 12px 2px rgba(0, 0, 0, 0.25);
 
   --time-size: clamp(96px, 11vw, 164px);
   /* Newsreader's colon sits at x-height; this lifts it to the middle of the figures (measured: 20px low at 164px). */
@@ -158,7 +160,39 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   backdrop-filter: blur(24px) saturate(140%);
   background: rgba(0, 0, 0, calc(var(--tint) * 1.1));
   border: 1px solid var(--hairline);
-  transition: transform var(--ease), background-color var(--ease);
+  overflow: hidden; /* clips the glow to the tile's corners */
+  --on: 0; /* 1 while hovered, focused or its menu is open */
+  box-shadow: inset 0 1px 0 1px rgba(255, 255, 255, 0.025), 0 1px 2px 1px rgba(0, 0, 0, 0.05);
+  transition: transform var(--ease-hover), background-color var(--ease-hover), box-shadow var(--ease-hover);
+}
+/* Shimmer and glow sit above the tile's glass but under the logo (backdrop-filter makes .tile a stacking context). */
+.tile::before,
+.tile::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--on);
+  transition: opacity var(--ease-hover), transform var(--ease-hover);
+}
+/* A soft light spot that follows the pointer (centred for keyboard focus). */
+.tile::before {
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle calc(var(--tile) * 0.8) at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.16), transparent);
+}
+/* A glow in the logo's own colour (white for letters and black-and-white logos), rising from under the logo. */
+.tile::after {
+  --c: var(--glow, rgb(255 255 255));
+  left: 22.5%;
+  bottom: 15%;
+  width: 55%;
+  height: 40%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 40%, transparent);
+  box-shadow: 0 0 calc(var(--tile) * 0.23) calc(var(--tile) * 0.19) color-mix(in srgb, var(--c) 30%, transparent);
+  filter: blur(calc(var(--tile) * 0.08)); /* no hard pill edge at this size */
+  transform: scale(calc(0.8 + var(--on) * 0.2));
 }
 .shortcuts[data-shape="circle"] { --r-tile: calc(var(--tile) / 2); }
 .tile img { display: block; }
@@ -199,7 +233,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .tile-link:focus-visible .tile { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .tile-link:focus-visible .tile,
-.item[data-menu="true"] .tile { transform: translateY(-2px); background-color: rgba(0, 0, 0, calc(var(--tint) * 1.6)); }
+.item[data-menu="true"] .tile { --on: 1; transform: translateY(-2px); background-color: rgba(0, 0, 0, calc(var(--tint) * 1.6)); box-shadow: var(--tile-lift-shadow); }
 
 .more {
   /* Centre sits on the tile's corner curve at 45deg: r * (1 - cos 45deg) = r * 0.2929 in from the top and right edges. */
@@ -218,13 +252,13 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--ease), transform var(--ease);
+  transition: opacity var(--ease), transform var(--ease-hover); /* moves with the tile's lift */
 }
 .item:focus-within .more,
 .item[data-menu="true"] .more { opacity: 1; pointer-events: auto; transform: translateY(-2px); }
 
 @media (hover: hover) {
-  .item:hover .tile { transform: translateY(-2px); background-color: rgba(0, 0, 0, calc(var(--tint) * 1.6)); }
+  .item:hover .tile { --on: 1; transform: translateY(-2px); background-color: rgba(0, 0, 0, calc(var(--tint) * 1.6)); box-shadow: var(--tile-lift-shadow); }
   .item:hover .more { opacity: 1; pointer-events: auto; transform: translateY(-2px); }
 }
 /* No hover on touch: keep the menu reachable. */

@@ -20,6 +20,7 @@ export type Analysis = {
   com: { x: number; y: number } // alpha-weighted centre of mass
   lum: number // alpha-weighted mean perceptual lightness (CIE L*), 0 to 1
   chroma: number // alpha-weighted mean (max - min) channel spread, 0 to 1
+  glow: [number, number, number] | null // main colour, brightened; null for grey or black-and-white logos
 }
 
 const linear = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
@@ -31,6 +32,8 @@ const lightness = (r: number, g: number, b: number) => {
 
 export function analyze(d: ArrayLike<number>, w: number, h: number): Analysis {
   let x0 = w, y0 = h, x1 = -1, y1 = -1, sa = 0, sx = 0, sy = 0, sl = 0, sc = 0
+  // Main colour: saturated pixels vote into 12 hue buckets (an average would turn multicolour logos muddy).
+  const hues = Array.from({ length: 12 }, () => [0, 0, 0, 0]) // weight, r, g, b
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4, a = d[i + 3]
@@ -44,11 +47,24 @@ export function analyze(d: ArrayLike<number>, w: number, h: number): Analysis {
       sx += wa * (x + 0.5)
       sy += wa * (y + 0.5)
       sl += wa * lightness(r, g, b)
-      sc += wa * (Math.max(r, g, b) - Math.min(r, g, b)) / 255
+      const max = Math.max(r, g, b), spread = max - Math.min(r, g, b)
+      sc += (wa * spread) / 255
+      if (spread > 64 && max > 48) {
+        const h = max === r ? ((g - b) / spread + 6) % 6 : max === g ? (b - r) / spread + 2 : (r - g) / spread + 4 // 0 to 6
+        const bucket = hues[Math.floor(h * 2) % 12], v = (wa * spread) / 255
+        bucket[0] += v
+        bucket[1] += v * r
+        bucket[2] += v * g
+        bucket[3] += v * b
+      }
     }
-  if (x1 < 0) return { box: null, fill: 0, com: { x: 0, y: 0 }, lum: 0, chroma: 0 }
+  if (x1 < 0) return { box: null, fill: 0, com: { x: 0, y: 0 }, lum: 0, chroma: 0, glow: null }
   const box = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
-  return { box, fill: sa / (box.w * box.h), com: { x: sx / sa, y: sy / sa }, lum: sl / sa, chroma: sc / sa }
+  const top = hues.reduce((a, b) => (b[0] > a[0] ? b : a))
+  // Brighten to full strength so even a navy logo glows; under 5% saturated ink counts as no colour.
+  const peak = Math.max(top[1], top[2], top[3])
+  const glow = top[0] > 0.05 * sa ? ([1, 2, 3].map((i) => Math.round((255 * top[i]) / peak)) as [number, number, number]) : null
+  return { box, fill: sa / (box.w * box.h), com: { x: sx / sa, y: sy / sa }, lum: sl / sa, chroma: sc / sa, glow }
 }
 
 export type Layout = {
@@ -101,7 +117,7 @@ export const defaultFaviconUrl = () => faviconUrl("https://missing-favicon.inval
 let globe: Promise<Uint8ClampedArray | null> | undefined
 const defaultIcon = () => (globe ??= pixels(defaultFaviconUrl()).then((p) => p.data, () => null))
 
-export type Logo = { src: string; plate: boolean; ink: number[] }
+export type Logo = { src: string; plate: boolean; ink: number[]; glow: string | null }
 
 async function render(url: string): Promise<Logo | null> {
   const p = await pixels(faviconUrl(url))
@@ -125,12 +141,12 @@ async function render(url: string): Promise<Logo | null> {
     r.onload = () => resolve(r.result as string)
     r.readAsDataURL(blob)
   })
-  return { src, plate: l.mode === "plate", ink: inkBox(a, l) }
+  return { src, plate: l.mode === "plate", ink: inkBox(a, l), glow: a.glow && `rgb(${a.glow.join(" ")})` }
 }
 
 // One storage key for all logos; bump the version to re-process every icon after changing the rules above.
 const CACHE_KEY = "iconCache"
-const CACHE_VERSION = 2
+const CACHE_VERSION = 3
 // Keyed by page URL: two shortcuts on one site each keep their own entry.
 type Cache = { version: number; entries: Record<string, Logo> }
 

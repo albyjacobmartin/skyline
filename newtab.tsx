@@ -179,7 +179,7 @@ function Shortcuts(props: {
         <ShortcutItem key={s.id} shortcut={s} onEdit={() => props.onEdit(s)} onRemove={() => props.onRemove(s.id)} />
       ))}
       <li className="item">
-        <button className="tile-link" onClick={props.onAdd}>
+        <button className="tile-link" onClick={props.onAdd} onPointerMove={track}>
           <span className="tile">
             <PlusIcon />
           </span>
@@ -188,6 +188,14 @@ function Shortcuts(props: {
       </li>
     </ul>
   )
+}
+
+// Shimmer: the light spot on the hovered tile follows the pointer.
+function track(e: React.PointerEvent<HTMLElement>) {
+  const tile = e.currentTarget.querySelector<HTMLElement>(".tile")!
+  const r = tile.getBoundingClientRect()
+  tile.style.setProperty("--mx", `${e.clientX - r.left}px`)
+  tile.style.setProperty("--my", `${e.clientY - r.top}px`)
 }
 
 function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEdit: () => void; onRemove: () => void }) {
@@ -222,8 +230,8 @@ function ShortcutItem({ shortcut, onEdit, onRemove }: { shortcut: Shortcut; onEd
 
   return (
     <li className="item" data-menu={menuOpen}>
-      <a className="tile-link" href={shortcut.url}>
-        <span className="tile">
+      <a className="tile-link" href={shortcut.url} onPointerMove={track}>
+        <span className="tile" style={logo.state === "ready" && logo.glow ? ({ "--glow": logo.glow } as CSSProperties) : undefined}>
           {logo.state === "letter" ? (
             <span className="letter" aria-hidden="true">{shortcut.name.charAt(0).toUpperCase()}</span>
           ) : logo.state === "ready" ? (
