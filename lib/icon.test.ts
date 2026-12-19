@@ -49,6 +49,16 @@ test("dark monochrome turns white, dark colourful gets a plate, light stays plai
   assert.ok(Math.abs(side(plate) - 28) < 0.01, "plate logo fits 38 - 2*5")
 })
 
+test("glow is the main colour, brightened; grey logos have none", () => {
+  // Mostly red with a small blue corner: red wins, and comes out at full strength.
+  assert.deepEqual(image((x, y) => (x < 12 && y < 12 ? [40, 80, 220, 255] : [115, 36, 38, 255])).glow, [255, 80, 84])
+  // Three equal colours in different hue buckets: one is picked whole, never a muddy mix.
+  const multi = image((x) => (x < 21 ? [234, 67, 53, 255] : x < 42 ? [52, 168, 83, 255] : [66, 133, 244, 255])).glow!
+  assert.ok([[255, 73, 58], [79, 255, 126], [69, 139, 255]].some((c) => c.every((v, i) => Math.abs(v - multi[i]) <= 1)), String(multi))
+  assert.equal(image(() => [21, 21, 21, 255]).glow, null)
+  assert.equal(image(() => [200, 200, 200, 255]).glow, null)
+})
+
 test("no visible pixels gives no layout", () => {
   assert.equal(layout(image(() => [0, 0, 0, 10])), null)
 })
