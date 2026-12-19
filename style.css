@@ -40,9 +40,6 @@
   --more-size: 24px;
   --tile-lift-shadow: inset 0 1px 1px 1px rgba(255, 255, 255, 0.05), 0 6px 12px 2px rgba(0, 0, 0, 0.25);
 
-  /* About 23% of the width, capped by the height so short windows never overflow. */
-  --time-size: min(clamp(6rem, 23vw, 22rem), 41vh);
-  --date-size: max(15px, calc(var(--time-size) * 0.12));
   /* Fraunces' colon sits low; this centres it on the figures (measured: 0.19em low at weight 100). */
   --colon-raise: -0.19em;
   color-scheme: dark;
@@ -100,6 +97,13 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   flex-direction: column;
   align-items: center;
   padding: 10vh 24px 120px;
+}
+
+/* Set here, not on :root, so they pick up --clock-scale (the Clock size slider) from .app. */
+.stack {
+  /* At 100%: about 23% of the width, capped by the height so short windows never overflow. */
+  --time-size: calc(min(clamp(6rem, 23vw, 22rem), 41vh) * var(--clock-scale, 1));
+  --date-size: max(15px, calc(var(--time-size) * 0.12));
 }
 
 .time {

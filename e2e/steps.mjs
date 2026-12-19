@@ -40,7 +40,7 @@ export default async function (h) {
   // ---------- first run ----------
   await open()
   let st = await storage()
-  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "clockWeight", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
+  check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "clockSize", "clockWeight", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
   check("first run has 6 default shortcuts", JSON.parse(st.shortcuts).length === 6, (await names()).join(", "))
   check("nothing rendered in top-right corner", await ev(`return document.elementsFromPoint(innerWidth - 40, 40).every(e => e.matches('html,body,#__plasmo,.app,.wallpaper,.wallpaper img,.veil,.stack'))`))
   check("first run shows the bundled wallpaper", await ev(`const i = document.querySelector('.wallpaper img'); return i.src.startsWith('chrome-extension://') && i.complete && i.naturalWidth === 1920`))
@@ -150,11 +150,17 @@ export default async function (h) {
   await ev(`document.querySelector('[role=radiogroup] [aria-checked=true]').focus()`)
   await key("ArrowLeft", 37)
   check("arrow keys move a radiogroup selection", JSON.parse((await storage()).settings).hour12 === false)
-  await ev(`document.querySelector('.panel input[type=range]').focus()`)
+  const range = (name) => `[...document.querySelectorAll('.panel .slider')].find(s => s.textContent.includes('${name}')).querySelector('input')`
+  const before = await ev(`return parseFloat(getComputedStyle(document.querySelector('.time')).fontSize)`)
+  await ev(`${range("Clock size")}.focus()`)
+  for (let i = 0; i < 10; i++) await key("ArrowLeft", 37)
+  const after = await ev(`return parseFloat(getComputedStyle(document.querySelector('.time')).fontSize)`)
+  check("clock size slider shrinks the clock", JSON.parse((await storage()).settings).clockSize === 60 && Math.abs(after / before - 60 / 70) < 0.01, `${before} -> ${after}`)
+  await ev(`${range("Dim")}.focus()`)
   for (let i = 0; i < 5; i++) await Right()
   const s1 = JSON.parse((await storage()).settings)
   check("dim slider applies live and persists", s1.dim === 25 && (await ev(`return document.querySelector('.wallpaper').style.filter`)).includes("brightness(0.75)"))
-  await ev(`document.querySelectorAll('.panel input[type=range]')[1].focus()`)
+  await ev(`${range("Blur")}.focus()`)
   for (let i = 0; i < 10; i++) await Right()
   check("blur slider applies live", (await ev(`return document.querySelector('.wallpaper').style.filter`)).includes("blur(2px)"))
   await shot("06-panel-changed")
@@ -174,7 +180,7 @@ export default async function (h) {
   await clickSel(".customize")
   await clickText("Reset to defaults")
   const s3 = JSON.parse((await storage()).settings)
-  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, clockWeight: "thin", seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
+  check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: true, clockWeight: "thin", clockSize: 70, seconds: false, showDate: true, labels: false, shape: "rounded", dim: 20, blur: 0 }))
   check("reset keeps shortcuts", JSON.parse((await storage()).shortcuts)[2].name === "Drive")
 
   // ---------- contrast on the default photo (panel open) ----------

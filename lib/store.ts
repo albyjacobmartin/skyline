@@ -6,6 +6,7 @@ const instance = new Storage({ area: "local" })
 export type Settings = {
   hour12: boolean
   clockWeight: "thin" | "regular"
+  clockSize: number // percent of the largest size, 30 to 100
   seconds: boolean
   showDate: boolean
   labels: boolean
@@ -17,6 +18,7 @@ export type Settings = {
 export const DEFAULTS: Settings = {
   hour12: true,
   clockWeight: "thin",
+  clockSize: 70,
   seconds: false,
   showDate: true,
   labels: false,

@@ -42,6 +42,7 @@ export function CustomizePanel(props: {
             options={[["thin", "Thin"], ["regular", "Regular"]]}
             onChange={(clockWeight) => onChange({ clockWeight })}
           />
+          <Slider label="Clock size" min={30} value={s.clockSize} onChange={(clockSize) => onChange({ clockSize })} />
           <Toggle label="Show seconds" checked={s.seconds} onChange={(seconds) => onChange({ seconds })} />
           <Toggle label="Show date" checked={s.showDate} onChange={(showDate) => onChange({ showDate })} />
         </section>
@@ -154,7 +155,7 @@ function Segmented<T extends string | boolean>(props: {
   )
 }
 
-function Slider({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function Slider({ label, value, min = 0, onChange }: { label: string; value: number; min?: number; onChange: (v: number) => void }) {
   const id = useId()
   return (
     <div className="slider">
@@ -165,10 +166,10 @@ function Slider({ label, value, onChange }: { label: string; value: number; onCh
       <input
         id={id}
         type="range"
-        min={0}
+        min={min}
         max={100}
         value={value}
-        style={{ "--p": `${value}%` } as React.CSSProperties}
+        style={{ "--p": `${((value - min) / (100 - min)) * 100}%` } as React.CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </div>
