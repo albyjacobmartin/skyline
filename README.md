@@ -1,6 +1,6 @@
 # Skyline New Tab
 
-A calm, designed new tab page for Chrome. It shows a large clock and date, a row of your shortcuts, and a wallpaper you choose. There is no search bar, no feed and no account.
+A calm, designed new tab page for Chrome. It shows a large clock and date, a row of your shortcuts, and a wallpaper: a city skyline at dusk until you choose your own. There is no search bar, no feed and no account.
 
 Everything stays on your device. The page makes no network requests and collects no analytics.
 
@@ -60,7 +60,7 @@ A shortcut shows a generic globe icon until you have visited the site at least o
 
 ## Credits
 
-- Wallpaper photo in the screenshots: _photographer name and link go here_
+- Default wallpaper photo (`assets/default-wallpaper.jpg`): _photographer name and link go here_
 - Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL Open Font License), via Fontsource
 
 ## License

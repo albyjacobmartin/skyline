@@ -42,7 +42,8 @@ export default async function (h) {
   let st = await storage()
   check("first run persists merged default settings", JSON.stringify(Object.keys(JSON.parse(st.settings)).sort()) === JSON.stringify(["blur", "dim", "hour12", "labels", "seconds", "shape", "showDate"]))
   check("first run has 6 default shortcuts", JSON.parse(st.shortcuts).length === 6, (await names()).join(", "))
-  check("nothing rendered in top-right corner", await ev(`return document.elementsFromPoint(innerWidth - 40, 40).every(e => e.matches('html,body,#__plasmo,.app,.wallpaper,.veil,.stack'))`))
+  check("nothing rendered in top-right corner", await ev(`return document.elementsFromPoint(innerWidth - 40, 40).every(e => e.matches('html,body,#__plasmo,.app,.wallpaper,.wallpaper img,.veil,.stack'))`))
+  check("first run shows the bundled wallpaper", await ev(`const i = document.querySelector('.wallpaper img'); return i.src.startsWith('chrome-extension://') && i.complete && i.naturalWidth === 1920`))
 
   // Pitfall 3: an old install with fewer keys gets new defaults merged in
   await ev(`await chrome.storage.local.set({ settings: JSON.stringify({ hour12: true }) })`)
@@ -170,9 +171,9 @@ export default async function (h) {
   check("reset restores default settings", JSON.stringify(s3) === JSON.stringify({ hour12: false, seconds: false, showDate: true, labels: true, shape: "rounded", dim: 20, blur: 0 }))
   check("reset keeps shortcuts", JSON.parse((await storage()).shortcuts)[2].name === "Drive")
 
-  // ---------- contrast on default gradient (panel open) ----------
-  await contrast("panel heading 60% (gradient)", "#sec-clock", 0.6)
-  await contrast("panel note 60% (gradient)", ".note", 0.6)
+  // ---------- contrast on the default photo (panel open) ----------
+  await contrast("panel heading 60% (default photo)", "#sec-clock", 0.6)
+  await contrast("panel note 60% (default photo)", ".note", 0.6)
   await Esc()
 
   // ---------- wallpaper ----------

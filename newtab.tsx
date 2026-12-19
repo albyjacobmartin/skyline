@@ -4,6 +4,8 @@ import "@fontsource/instrument-sans/400.css"
 import "@fontsource/instrument-sans/500.css"
 import "./style.css"
 
+import defaultWallpaperUrl from "url:~assets/default-wallpaper.jpg"
+
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 
 import { CustomizePanel } from "~components/CustomizePanel"
@@ -21,12 +23,16 @@ const fontsReady = Promise.all(
 ).catch(() => {})
 
 // The page shows this same decoded element: a CSS background or a new <img> with the same URL decodes again, after the page appears.
-async function decoded(blob: Blob) {
+async function decoded(src: string) {
   const img = new Image()
-  img.src = URL.createObjectURL(blob)
+  img.src = src
   await img.decode().catch(() => {}) // an image that won't decode still lets the page show
   return img
 }
+
+// Shown until the user picks their own wallpaper. Its luminance, measured once with luminance() on the file.
+// shortcut: re-measure DEFAULT_LUM if the default image changes.
+const DEFAULT_LUM = 0.23
 
 // ?grid=1 alignment overlay. The NODE_ENV check is replaced at build time, so production bundles drop it entirely.
 const GridOverlay =
@@ -46,7 +52,11 @@ export default function NewTab() {
   useEffect(() => {
     fontsReady.then(() => setFontsLoaded(true))
     loadWallpaper()
-      .then(async (w) => setWallpaper(w ? { img: await decoded(w.blob), lum: w.lum } : null))
+      .then(async (w) =>
+        setWallpaper(
+          w ? { img: await decoded(URL.createObjectURL(w.blob)), lum: w.lum } : { img: await decoded(defaultWallpaperUrl), lum: DEFAULT_LUM }
+        )
+      )
       .catch(() => setWallpaper(null))
   }, [])
 
@@ -61,7 +71,7 @@ export default function NewTab() {
   async function changeWallpaper(file: File) {
     const lum = await luminance(file)
     await saveWallpaper({ blob: file, lum })
-    const img = await decoded(file)
+    const img = await decoded(URL.createObjectURL(file))
     setWallpaper((old) => {
       if (old) URL.revokeObjectURL(old.img.src)
       return { img, lum }
